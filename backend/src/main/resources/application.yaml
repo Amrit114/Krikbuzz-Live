@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: backend
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/krikbuzz}
+    username: ${DB_USERNAME:krikbuzz}
+    password: ${DB_PASSWORD:krikbuzz_dev_password}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:tpz+s2bVnzID7M6nso4ocyD2dlMJo51F/YYachhjWus=}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173}
+  seed:
+    enabled: ${SEED_DEMO_DATA:true}
+    admin-email: ${ADMIN_EMAIL:admin@krikbuzz.live}
+    admin-password: ${ADMIN_PASSWORD:Admin@12345}
+    admin-name: ${ADMIN_NAME:Krikbuzz Admin}
+  simulator:
+    auto-start: ${SIMULATOR_AUTO_START:true}
+    interval-ms: ${SIMULATOR_INTERVAL_MS:3000}
+    demo-slug: ${SIMULATOR_DEMO_SLUG:demo}
+    cycle-pause-ms: ${SIMULATOR_CYCLE_PAUSE_MS:12000}
+  chat:
+    max-messages-per-window: ${CHAT_MAX_MESSAGES:5}
+    window-seconds: ${CHAT_WINDOW_SECONDS:10}
+  ai:
+    provider: ${AI_PROVIDER:gemini}
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-2.0-flash}
+    timeout-ms: ${AI_TIMEOUT_MS:4500}
+    fail-closed-moderation: ${AI_MODERATION_FAIL_CLOSED:true}
+  redis:
+    enabled: ${REDIS_ENABLED:false}
+    channel-prefix: ${REDIS_CHANNEL_PREFIX:krikbuzz.match.}

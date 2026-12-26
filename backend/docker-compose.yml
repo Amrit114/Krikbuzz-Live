@@ -1,0 +1,17 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: krikbuzz-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: krikbuzz
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: krikbuzz_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - krikbuzz_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  krikbuzz_postgres_data:

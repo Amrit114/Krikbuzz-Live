@@ -1,0 +1,28 @@
+package com.krikbuzz.backend.auth.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record SignupRequest(
+        @Size(max = 100, message = "Name cannot exceed 100 characters")
+        String name,
+
+        @Size(max = 100, message = "Display name cannot exceed 100 characters")
+        String displayName,
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Please provide a valid email")
+        @Size(max = 255)
+        String email,
+
+        @NotBlank(message = "Password is required")
+        @Size(min = 8, max = 72, message = "Password must contain 8 to 72 characters")
+        String password
+) {
+    public String resolvedName() {
+        if (name != null && !name.isBlank()) return name.trim();
+        if (displayName != null && !displayName.isBlank()) return displayName.trim();
+        return null;
+    }
+}
