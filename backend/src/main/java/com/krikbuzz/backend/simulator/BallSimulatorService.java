@@ -106,6 +106,43 @@ public class BallSimulatorService {
         return status();
     }
 
+    @Transactional
+    public Map<String, Object> resetDemo(String matchKey) {
+        CricketMatch existing = matchResolver.resolve(matchKey);
+        String targetSlug = existing.isDemo() ? existing.getSlug() : demoSlug;
+
+        // Archive existing record safely so historical data & sequence logs are never silently destroyed
+        existing.setSlug("demo-reset-" + existing.getId() + "-" + (System.currentTimeMillis() / 1000));
+        existing.setDemo(false);
+        existing.setStatus(MatchStatus.COMPLETED);
+        if (existing.getResultSummary() == null || existing.getResultSummary().isBlank()) {
+            existing.setResultSummary("Archived on admin simulator reset");
+        }
+        matchRepository.save(existing);
+
+        CricketMatch fresh = new CricketMatch();
+        fresh.setSlug(targetSlug);
+        fresh.setTitle(existing.getTeam1().getShortName() + " vs " + existing.getTeam2().getShortName() + " — Live Demo T20");
+        fresh.setMatchType(existing.getMatchType());
+        fresh.setTeam1(existing.getTeam1());
+        fresh.setTeam2(existing.getTeam2());
+        fresh.setVenue(existing.getVenue());
+        fresh.setScheduledAt(Instant.now());
+        fresh.setStatus(MatchStatus.LIVE);
+        fresh.setDemo(true);
+        fresh.setProvenance("SIMULATED_DEMO");
+        CricketMatch savedFresh = matchRepository.save(fresh);
+
+        createInnings(savedFresh, (short) 1, savedFresh.getTeam1(), savedFresh.getTeam2(), null);
+        totalSimulatedBalls.set(0);
+        lastOutcome.set("Reset complete — fresh live demo innings initialized");
+
+        Map<String, Object> s = status();
+        s.put("newMatchId", savedFresh.getId());
+        s.put("archivedMatchSlug", existing.getSlug());
+        return s;
+    }
+
     public Map<String, Object> status() {
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("running", running.get());

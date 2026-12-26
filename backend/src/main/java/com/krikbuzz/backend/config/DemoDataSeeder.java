@@ -27,6 +27,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,15 +40,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * DEV-ONLY sample data seeder. NEVER runs in production or unless explicitly enabled
+ * with spring.profiles.active=dev AND app.seed.sample-data=true.
+ */
 @Component
+@Profile("dev")
+@Order(3)
+@ConditionalOnProperty(name = "app.seed.sample-data", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
 
     private final boolean enabled;
-    private final String adminEmail;
-    private final String adminPassword;
-    private final String adminName;
     private final String demoSlug;
 
     private final UserRepository userRepository;
@@ -60,9 +67,6 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     public DemoDataSeeder(
             @Value("${app.seed.enabled:true}") boolean enabled,
-            @Value("${app.seed.admin-email:admin@krikbuzz.live}") String adminEmail,
-            @Value("${app.seed.admin-password:Admin@12345}") String adminPassword,
-            @Value("${app.seed.admin-name:Krikbuzz Admin}") String adminName,
             @Value("${app.simulator.demo-slug:demo}") String demoSlug,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
@@ -74,9 +78,6 @@ public class DemoDataSeeder implements ApplicationRunner {
             MatchSummaryService summaryService,
             PredictionRepository predictionRepository) {
         this.enabled = enabled;
-        this.adminEmail = adminEmail;
-        this.adminPassword = adminPassword;
-        this.adminName = adminName;
         this.demoSlug = demoSlug;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -94,7 +95,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (!enabled) return;
 
-        seedAdminAndSampleFans();
+        seedSampleFans();
 
         Team ind = ensureTeam("India", "IND", "India");
         Team aus = ensureTeam("Australia", "AUS", "Australia");
@@ -186,6 +187,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             demo.setScheduledAt(Instant.now());
             demo.setStatus(MatchStatus.LIVE);
             demo.setDemo(true);
+            demo.setProvenance("SIMULATED_DEMO");
             CricketMatch savedDemo = matchRepository.save(demo);
 
             MatchInnings inn1 = new MatchInnings();
@@ -227,16 +229,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
     }
 
-    private void seedAdminAndSampleFans() {
-        if (!userRepository.existsByEmail(adminEmail.toLowerCase())) {
-            User admin = new User();
-            admin.setDisplayName(adminName);
-            admin.setEmail(adminEmail.toLowerCase());
-            admin.setPasswordHash(passwordEncoder.encode(adminPassword));
-            admin.setRole(Role.ADMIN);
-            admin.setEnabled(true);
-            userRepository.save(admin);
-        }
+    private void seedSampleFans() {
         ensureFan("Amrit", "amrit@krikbuzz.live", "Fan@12345");
         ensureFan("Priya", "priya@krikbuzz.live", "Fan@12345");
         ensureFan("Rohan", "rohan@krikbuzz.live", "Fan@12345");
@@ -346,6 +339,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         m.setTeam2(team2);
         m.setVenue(venue);
         m.setScheduledAt(playedAt);
+        m.setProvenance("SEEDED_SYNTHETIC");
         m.setStatus(MatchStatus.LIVE); // temporarily LIVE for BallService validation
         CricketMatch saved = matchRepository.save(m);
 

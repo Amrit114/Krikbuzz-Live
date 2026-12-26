@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Activity, LogIn } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import GoogleSignInButton from '../components/auth/GoogleSignInButton';
 
 export default function Login() {
   const { login, loading } = useAuthStore();
@@ -10,78 +11,104 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
+  const handleSuccess = (user) => {
+    if (user?.mustChangePassword) {
+      navigate('/profile?forcePasswordChange=1');
+    } else if (user?.role === 'ADMIN') {
+      navigate('/admin');
+    } else {
+      navigate('/matches/demo');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      await login(email, password);
-      navigate('/matches/demo');
+      const user = await login(email, password);
+      handleSuccess(user);
     } catch (err) {
-      setError(err.friendlyMessage || 'Invalid credentials');
+      setError(err.friendlyMessage || 'Invalid email or password.');
     }
   };
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
-      <div className="w-full rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40">
-            <Activity className="h-5 w-5" />
+      <div className="w-full rounded-xl border border-[#223044] bg-[#151E2B] p-7 animate-ball-pop">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#B6F23A] text-[#080B12]">
+            <Activity className="h-5 w-5" strokeWidth={2.75} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Welcome back</h1>
-            <p className="text-xs text-slate-400">Sign in to predict, chat &amp; review matches</p>
+            <h1 className="font-display text-xl font-extrabold text-[#F5F7FA]">Sign in</h1>
+            <p className="text-xs text-[#98A3B3]">Continue to Krikbuzz Live</p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+          <div role="alert" className="mb-4 rounded-lg border border-[#FF5263]/40 bg-[#FF5263]/10 px-3.5 py-2.5 text-xs text-[#FF5263]">
             {error}
           </div>
         )}
 
+        <div className="mb-5">
+          <GoogleSignInButton
+            text="continue_with"
+            onSuccess={handleSuccess}
+            onError={setError}
+          />
+        </div>
+
+        <div className="mb-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#687386]">
+          <span className="h-px flex-1 bg-[#223044]" />
+          <span>or with email</span>
+          <span className="h-px flex-1 bg-[#223044]" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Email</label>
+            <label htmlFor="kb-login-email" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
+              Email
+            </label>
             <input
+              id="kb-login-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Password</label>
+            <label htmlFor="kb-login-password" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
+              Password
+            </label>
             <input
+              id="kb-login-password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="Enter your password"
+              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B6F23A] px-4 py-2.5 text-sm font-bold text-[#080B12] hover:opacity-90 disabled:opacity-50 transition"
           >
             <LogIn className="h-4 w-4" />
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400 space-y-1">
-          <p className="font-semibold text-slate-300">Seeded dev accounts:</p>
-          <p>Fan: <span className="font-mono-num text-emerald-300">amrit@krikbuzz.live</span> / <span className="font-mono-num">Fan@12345</span></p>
-          <p>Admin: <span className="font-mono-num text-violet-300">admin@krikbuzz.live</span> / <span className="font-mono-num">Admin@12345</span></p>
-        </div>
-
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-[#98A3B3]">
           New fan?{' '}
-          <Link to="/signup" className="font-semibold text-emerald-400 hover:underline">
+          <Link to="/signup" className="font-semibold text-[#B6F23A] hover:underline">
             Create an account
           </Link>
         </p>

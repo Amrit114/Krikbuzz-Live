@@ -23,6 +23,7 @@ public record MatchResponse(
         Long winnerTeamId,
         String winnerTeamName,
         String resultSummary,
+        String provenance,
         Instant createdAt
 ) {
 }

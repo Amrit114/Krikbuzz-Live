@@ -1,4 +1,3 @@
-
 package com.krikbuzz.backend.user.entity;
 
 import jakarta.persistence.*;
@@ -31,6 +30,18 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.FAN;
+
+    @Column(name = "google_subject", unique = true, length = 128)
+    private String googleSubject;
+
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private String authProvider = "LOCAL";
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
 
     @Column(nullable = false)
     private boolean enabled = true;

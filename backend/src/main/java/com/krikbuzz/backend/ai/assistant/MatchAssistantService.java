@@ -35,7 +35,11 @@ public class MatchAssistantService {
         this.llmClient = llmClient;
     }
 
-    public record AskRequest(String question) {}
+    public record AskRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Question is required")
+            @jakarta.validation.constraints.Size(max = 500, message = "Question cannot exceed 500 characters")
+            String question
+    ) {}
 
     public record AskResponse(
             String question,

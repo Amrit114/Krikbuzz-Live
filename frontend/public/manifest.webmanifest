@@ -4,8 +4,8 @@
   "description": "Real-time cricket scoreboard, over predictions, fan chat, AI commentary, match history review chat & viewpoint predictions.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070b14",
-  "theme_color": "#10b981",
+  "background_color": "#080B12",
+  "theme_color": "#B6F23A",
   "icons": [
     {
       "src": "/icon.svg",

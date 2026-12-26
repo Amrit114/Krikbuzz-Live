@@ -1,19 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  BarChart3,
+  Bot,
+  CheckCircle2,
   Compass,
   History,
   MessageSquarePlus,
   Mic,
   MicOff,
+  Pencil,
   Send,
-  Sparkles,
-  CheckCircle2,
-  BarChart3,
+  Trash2,
 } from 'lucide-react';
 import { aiApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
+import PageHeader from '../components/ui/PageHeader';
 import AiInlineChart from '../components/charts/AiInlineChart';
+import ConfirmationDialog from '../components/ui/ConfirmationDialog';
+import { AiTypingIndicator } from '../components/animations/CricketAnimations';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 
 export default function AiReviewStudio() {
@@ -27,11 +32,15 @@ export default function AiReviewStudio() {
 
   const [conversations, setConversations] = useState([]);
   const [activeConvId, setActiveConvId] = useState(null);
+  const [renamingId, setRenamingId] = useState(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
+  const [chatError, setChatError] = useState('');
   const [sending, setSending] = useState(false);
 
-  // Viewpoint prediction form
+  // Viewpoint prediction state
   const [vpSubject, setVpSubject] = useState('MATCH_WINNER');
   const [vpText, setVpText] = useState('');
   const [vpTargetTeam, setVpTargetTeam] = useState('');
@@ -81,6 +90,7 @@ export default function AiReviewStudio() {
 
   const startNewConversation = async (matchKey = selectedMatchKey) => {
     if (!user) return;
+    setChatError('');
     try {
       const conv = await aiApi.createConversation({
         matchKey,
@@ -90,8 +100,41 @@ export default function AiReviewStudio() {
       setActiveConvId(conv.id);
       const msgs = await aiApi.getConversationMessages(conv.id);
       setMessages(msgs);
-    } catch {
-      // ignore
+    } catch (err) {
+      setChatError(err.friendlyMessage || 'Could not create conversation.');
+    }
+  };
+
+  const commitRename = async (id) => {
+    if (!renameDraft.trim()) {
+      setRenamingId(null);
+      return;
+    }
+    try {
+      const updated = await aiApi.renameConversation(id, renameDraft.trim());
+      setConversations((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      setRenamingId(null);
+    } catch (err) {
+      setChatError(err.friendlyMessage || 'Could not rename conversation.');
+    }
+  };
+
+  const confirmDeleteConversation = async () => {
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
+    if (!id) return;
+    try {
+      await aiApi.deleteConversation(id);
+      setConversations((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        if (activeConvId === id) {
+          setActiveConvId(next[0]?.id || null);
+          if (!next[0]) setMessages([]);
+        }
+        return next;
+      });
+    } catch (err) {
+      setChatError(err.friendlyMessage || 'Could not delete conversation.');
     }
   };
 
@@ -100,6 +143,7 @@ export default function AiReviewStudio() {
     const content = (quickPrompt || chatInput).trim();
     if (!content || !user) return;
     setSending(true);
+    setChatError('');
     setChatInput('');
     try {
       let targetConv = activeConvId;
@@ -114,6 +158,8 @@ export default function AiReviewStudio() {
       }
       const added = await aiApi.sendReviewMessage(targetConv, content);
       setMessages((prev) => [...prev, ...added]);
+    } catch (err) {
+      setChatError(err.friendlyMessage || 'AI Analyst request failed.');
     } finally {
       setSending(false);
     }
@@ -141,7 +187,7 @@ export default function AiReviewStudio() {
       setMyViewpoints((prev) => [saved, ...prev]);
       aiApi.matchConsensus(selectedMatchKey).then(setConsensus).catch(() => {});
     } catch (err) {
-      setVpFeedback({ error: err.friendlyMessage || 'Could not save viewpoint' });
+      setVpFeedback({ error: err.friendlyMessage || 'Could not save viewpoint.' });
     } finally {
       setVpSubmitting(false);
     }
@@ -155,53 +201,46 @@ export default function AiReviewStudio() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-violet-400" />
-            AI Cricket Review &amp; Match History Studio
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Persistent multi-turn cricket review chat backed by stored match history, inline AI charts, and historical viewpoint alignment scoring.
-          </p>
-        </div>
-        {!user && (
-          <Link
-            to="/login"
-            className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
-          >
-            Sign in to save chats &amp; viewpoints
-          </Link>
-        )}
-      </div>
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-6">
+      <PageHeader
+        eyebrow="Intelligence · Grounded AI Analyst"
+        title="AI Analyst & Match Review Studio"
+        description="Persistent multi-turn cricket reviews grounded strictly in PostgreSQL match history, with inline Recharts visualizations and historical viewpoint alignment."
+        actions={
+          !user && (
+            <Link
+              to="/login"
+              className="rounded-lg bg-[#B6F23A] px-4 py-2 text-xs font-bold text-[#080B12]"
+            >
+              Sign in to save chats
+            </Link>
+          )
+        }
+      />
 
-      {/* 3-Column Studio Workspace */}
-      <div className="grid gap-5 xl:grid-cols-12 items-start">
-        {/* LEFT COLUMN: Previous Match History + Saved Conversations */}
-        <aside className="xl:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                <History className="h-4 w-4 text-emerald-400" /> Matches &amp; History
-              </h2>
-            </div>
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        {/* LEFT: Match Context + Saved Conversations */}
+        <aside className="space-y-4 xl:col-span-3">
+          <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 space-y-2.5">
+            <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#98A3B3]">
+              <History className="h-3.5 w-3.5 text-[#35D0A0]" /> Match Context
+            </h2>
 
             <button
               onClick={() => setSelectedMatchKey('demo')}
-              className={`w-full rounded-xl border p-3 text-left transition ${
+              className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${
                 selectedMatchKey === 'demo'
-                  ? 'border-emerald-500/60 bg-emerald-500/15'
-                  : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                  ? 'border-[#B6F23A]/60 bg-[#B6F23A]/10'
+                  : 'border-[#223044] bg-[#101722] hover:border-[#35D0A0]/40'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-red-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-live-dot" /> Live Match
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#FF5263]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF5263] animate-live-dot" /> Live Match
               </div>
-              <div className="mt-1 text-xs font-bold text-white">IND vs AUS — Live Demo</div>
+              <div className="mt-0.5 text-xs font-bold text-[#F5F7FA]">IND vs AUS — Live Demo</div>
             </button>
 
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
               {historyMatches.map((m) => {
                 const key = m.slug || String(m.id);
                 const selected = selectedMatchKey === key;
@@ -209,83 +248,126 @@ export default function AiReviewStudio() {
                   <button
                     key={m.id}
                     onClick={() => setSelectedMatchKey(key)}
-                    className={`w-full rounded-xl border p-3 text-left transition ${
+                    className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${
                       selected
-                        ? 'border-violet-500/60 bg-violet-500/15'
-                        : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                        ? 'border-[#35D0A0]/60 bg-[#35D0A0]/10'
+                        : 'border-[#223044] bg-[#101722] hover:border-[#2F415B]'
                     }`}
                   >
-                    <div className="text-[10px] font-semibold uppercase text-slate-400">
-                      {m.matchType} · COMPLETED
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-[#687386]">
+                      <span>{m.matchType} · Completed</span>
+                      <span className="rounded bg-[#1B2635] px-1.5 py-0.5 text-[9px] text-[#FFB84D]">
+                        {m.provenance === 'VERIFIED_IMPORT' ? 'Verified' : m.provenance === 'SIMULATED_DEMO' ? 'Simulated' : 'Seeded'}
+                      </span>
                     </div>
-                    <div className="mt-0.5 text-xs font-bold text-white">{m.title}</div>
-                    <div className="mt-1 font-mono-num text-[11px] text-slate-300">
-                      {m.innings1Score}
-                    </div>
-                    <div className="font-mono-num text-[11px] text-emerald-400">
-                      {m.resultSummary}
-                    </div>
+                    <div className="mt-0.5 text-xs font-bold text-[#F5F7FA]">{m.title}</div>
+                    <div className="mt-1 font-mono-num text-[11px] text-[#35D0A0]">{m.resultSummary}</div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Saved Conversation History */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+          <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Saved Review Chats
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#98A3B3]">
+                Conversation History
               </h2>
               <button
                 onClick={() => startNewConversation(selectedMatchKey)}
                 disabled={!user}
-                className="inline-flex items-center gap-1 rounded-lg bg-violet-500/20 px-2 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/30 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md border border-[#223044] bg-[#101722] px-2 py-1 text-[10px] font-bold text-[#B6F23A] hover:border-[#B6F23A]/50 disabled:opacity-40"
               >
-                <MessageSquarePlus className="h-3.5 w-3.5" /> New
+                <MessageSquarePlus className="h-3 w-3" /> New
               </button>
             </div>
             {!user ? (
-              <p className="text-[11px] text-slate-400">Sign in to keep persistent chat threads tied to match history.</p>
+              <p className="text-[11px] text-[#687386]">Sign in to persist review conversations across sessions.</p>
             ) : conversations.length === 0 ? (
-              <p className="text-[11px] text-slate-400">Click "New" or send a question to start your first saved review chat.</p>
+              <p className="text-[11px] text-[#687386]">Start a new thread or ask a question below.</p>
             ) : (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                 {conversations.map((c) => (
-                  <button
+                  <div
                     key={c.id}
-                    onClick={() => setActiveConvId(c.id)}
-                    className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${
+                    className={`rounded-lg px-3 py-2 text-xs transition ${
                       activeConvId === c.id
-                        ? 'bg-violet-500/20 text-white ring-1 ring-violet-500/40'
-                        : 'bg-slate-950/50 text-slate-300 hover:bg-slate-800'
+                        ? 'bg-[#B6F23A]/12 text-[#F5F7FA] ring-1 ring-inset ring-[#B6F23A]/35'
+                        : 'bg-[#101722] text-[#98A3B3] hover:bg-[#1B2635]'
                     }`}
                   >
-                    <div className="truncate font-semibold">{c.title}</div>
-                    <div className="text-[10px] text-slate-400">
-                      {c.messageCount} msgs · {c.mode}
-                    </div>
-                  </button>
+                    {renamingId === c.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          commitRename(c.id);
+                        }}
+                        className="flex gap-1"
+                      >
+                        <input
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          autoFocus
+                          className="min-w-0 flex-1 rounded border border-[#223044] bg-[#080B12] px-2 py-1 text-xs text-[#F5F7FA]"
+                        />
+                        <button type="submit" className="rounded bg-[#B6F23A] px-2 py-1 text-[10px] font-bold text-[#080B12]">
+                          Save
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveConvId(c.id)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="truncate font-semibold">{c.title}</div>
+                          <div className="font-mono-num text-[10px] text-[#687386]">
+                            {c.messageCount} msgs · {c.mode}
+                          </div>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            aria-label="Rename conversation"
+                            onClick={() => {
+                              setRenamingId(c.id);
+                              setRenameDraft(c.title);
+                            }}
+                            className="rounded p-1 text-[#687386] hover:bg-[#1B2635] hover:text-[#F5F7FA]"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Delete conversation"
+                            onClick={() => setDeleteTargetId(c.id)}
+                            className="rounded p-1 text-[#687386] hover:bg-[#FF5263]/15 hover:text-[#FF5263]"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
           </div>
         </aside>
 
-        {/* CENTER COLUMN: Selected Match Review Snapshot + Persistent AI Review Chat */}
-        <section className="xl:col-span-6 space-y-4">
+        {/* CENTER: Match Comparison Charts + Chat Thread */}
+        <section className="min-w-0 space-y-4 xl:col-span-6">
           {matchReview && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+            <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-white">{matchReview.match.title}</h2>
-                  <p className="text-xs text-emerald-400 font-medium">
-                    {matchReview.match.reviewHeadline}
-                  </p>
+                  <h2 className="text-sm font-bold text-[#F5F7FA]">{matchReview.match.title}</h2>
+                  <p className="text-xs font-medium text-[#35D0A0]">{matchReview.match.reviewHeadline}</p>
                 </div>
                 {matchReview.headToHead && (
-                  <div className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono-num text-[11px] text-slate-200">
-                    H2H {matchReview.headToHead.team1Short} {matchReview.headToHead.team1Wins}-
+                  <div className="rounded-md border border-[#223044] bg-[#101722] px-2.5 py-1 font-mono-num text-[11px] text-[#F5F7FA]">
+                    H2H {matchReview.headToHead.team1Short} {matchReview.headToHead.team1Wins}–
                     {matchReview.headToHead.team2Wins} {matchReview.headToHead.team2Short} · Avg 1st{' '}
                     {matchReview.headToHead.avgFirstInningsScore}
                   </div>
@@ -298,31 +380,30 @@ export default function AiReviewStudio() {
             </div>
           )}
 
-          {/* Chat Thread */}
-          <div className="flex h-[540px] flex-col rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+          <div className="flex h-[540px] flex-col rounded-xl border border-[#223044] bg-[#151E2B] p-4">
             <div className="mb-3 flex flex-wrap gap-1.5">
               {quickPrompts.map((p) => (
                 <button
                   key={p}
+                  type="button"
                   disabled={!user || sending}
                   onClick={() => handleSend(null, p)}
-                  className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300 hover:border-violet-400 hover:text-white disabled:opacity-40"
+                  className="rounded-lg border border-[#223044] bg-[#101722] px-2.5 py-1.5 text-[11px] text-[#98A3B3] hover:border-[#B6F23A]/45 hover:text-[#F5F7FA] disabled:opacity-40"
                 >
                   {p}
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto pr-1 pb-3">
+            <div className="flex-1 space-y-3.5 overflow-y-auto pr-1 pb-2">
               {messages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center text-center px-6 text-slate-400 space-y-2">
-                  <BarChart3 className="h-9 w-9 text-violet-400/70" />
-                  <p className="text-sm font-semibold text-slate-200">
-                    Ask anything about match reviews &amp; previous match history
-                  </p>
-                  <p className="text-xs max-w-md">
-                    Every reply cites verified PostgreSQL match statistics, saves to your conversation history,
-                    and attaches an interactive Recharts breakdown.
+                <div className="flex h-full flex-col items-center justify-center px-6 text-center space-y-2">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#1B2635] text-[#B6F23A]">
+                    <Bot className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-bold text-[#F5F7FA]">Grounded Cricket Intelligence</p>
+                  <p className="max-w-md text-xs text-[#98A3B3] leading-relaxed">
+                    Every answer cites verified PostgreSQL match statistics, saves to your thread history, and attaches an inline chart.
                   </p>
                 </div>
               ) : (
@@ -332,19 +413,19 @@ export default function AiReviewStudio() {
                     className={`flex flex-col ${m.role === 'USER' ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm space-y-3 ${
+                      className={`max-w-[92%] space-y-2.5 rounded-xl px-4 py-3 text-xs sm:text-sm ${
                         m.role === 'USER'
-                          ? 'bg-emerald-500 text-slate-950 font-medium'
-                          : 'border border-slate-700/80 bg-slate-950/80 text-slate-100'
+                          ? 'bg-[#B6F23A] font-medium text-[#080B12]'
+                          : 'border border-[#223044] bg-[#101722] text-[#F5F7FA]'
                       }`}
                     >
-                      <p className="leading-relaxed whitespace-pre-line">{m.content}</p>
+                      <p className="whitespace-pre-line leading-relaxed">{m.content}</p>
                       {m.role === 'ASSISTANT' && m.citedStats?.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {m.citedStats.map((st, idx) => (
                             <span
                               key={idx}
-                              className="rounded-md bg-slate-800 px-2 py-0.5 font-mono-num text-[10px] text-emerald-300"
+                              className="rounded border border-[#223044] bg-[#151E2B] px-2 py-0.5 font-mono-num text-[10px] text-[#35D0A0]"
                             >
                               {st.label}: {st.value}
                             </span>
@@ -358,24 +439,36 @@ export default function AiReviewStudio() {
                   </div>
                 ))
               )}
+              {sending && (
+                <div className="inline-flex items-center gap-2 rounded-lg border border-[#223044] bg-[#101722] px-3 py-2 text-xs text-[#98A3B3]">
+                  <AiTypingIndicator /> <span>Analyzing verified match data…</span>
+                </div>
+              )}
             </div>
 
-            <form onSubmit={handleSend} className="mt-2 flex gap-2 border-t border-slate-800 pt-3">
+            {chatError && (
+              <div role="alert" className="mb-2 rounded-lg border border-[#FF5263]/40 bg-[#FF5263]/10 px-3 py-1.5 text-xs text-[#FF5263]">
+                {chatError}
+              </div>
+            )}
+
+            <form onSubmit={handleSend} className="mt-2 flex gap-2 border-t border-[#1B2534] pt-3">
               <input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 disabled={!user}
-                placeholder={user ? 'Talk about match reviews, collapses, trends...' : 'Sign in to chat with AI Review Studio'}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none disabled:opacity-50"
+                placeholder={user ? 'Ask about match reviews, phase stats, or head-to-head trends…' : 'Sign in to chat'}
+                className="min-w-0 flex-1 rounded-lg border border-[#223044] bg-[#101722] px-3 py-2 text-xs text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
               />
               {voice.supported && (
                 <button
                   type="button"
                   onClick={voice.startListening}
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                  aria-label="Voice input"
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                     voice.listening
-                      ? 'border-red-500 bg-red-500/20 text-red-300 animate-pulse'
-                      : 'border-slate-700 bg-slate-950 text-slate-300'
+                      ? 'border-[#FF5263] bg-[#FF5263]/15 text-[#FF5263]'
+                      : 'border-[#223044] bg-[#101722] text-[#98A3B3]'
                   }`}
                 >
                   {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -384,31 +477,31 @@ export default function AiReviewStudio() {
               <button
                 type="submit"
                 disabled={!user || sending || !chatInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#B6F23A] px-4 py-2 text-xs font-bold text-[#080B12] disabled:opacity-45"
               >
-                <Send className="h-3.5 w-3.5" /> {sending ? '...' : 'Send'}
+                <Send className="h-3.5 w-3.5" /> Send
               </button>
             </form>
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Predict Your Viewpoint */}
-        <aside className="xl:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-violet-500/40 bg-gradient-to-br from-violet-950/35 to-slate-900 p-4 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-violet-200 flex items-center gap-1.5">
-              <Compass className="h-4 w-4 text-violet-300" /> Predict Your Viewpoint
+        {/* RIGHT: Viewpoint Predictions */}
+        <aside className="space-y-4 xl:col-span-3">
+          <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 space-y-3">
+            <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#B6F23A]">
+              <Compass className="h-3.5 w-3.5" /> Predict Your Viewpoint
             </h2>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              After reviewing match history, record your prediction &amp; reasoning. AI immediately scores how it aligns with stored historical data!
+            <p className="text-[11px] leading-relaxed text-[#98A3B3]">
+              Log your prediction after reviewing past matches. AI immediately scores alignment against stored history.
             </p>
 
             <form onSubmit={handleSubmitViewpoint} className="space-y-3 text-xs">
               <div>
-                <label className="mb-1 block text-slate-400">Prediction Type</label>
+                <label className="mb-1 block text-[#687386]">Prediction Type</label>
                 <select
                   value={vpSubject}
                   onChange={(e) => setVpSubject(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-white"
+                  className="w-full rounded-lg border border-[#223044] bg-[#101722] px-2.5 py-2 text-[#F5F7FA]"
                 >
                   <option value="MATCH_WINNER">Match Winner</option>
                   <option value="TOTAL_SCORE_BAND">1st Innings Score Band</option>
@@ -419,7 +512,7 @@ export default function AiReviewStudio() {
 
               {vpSubject === 'MATCH_WINNER' && matchReview?.match && (
                 <div>
-                  <label className="mb-1 block text-slate-400">Backed Team</label>
+                  <label className="mb-1 block text-[#687386]">Backed Team</label>
                   <div className="grid grid-cols-2 gap-2">
                     {[matchReview.match.team1Short, matchReview.match.team2Short].map((short) => (
                       <button
@@ -428,8 +521,8 @@ export default function AiReviewStudio() {
                         onClick={() => setVpTargetTeam(short)}
                         className={`rounded-lg border py-1.5 font-bold ${
                           vpTargetTeam === short
-                            ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
-                            : 'border-slate-700 bg-slate-950 text-slate-400'
+                            ? 'border-[#B6F23A] bg-[#B6F23A]/12 text-[#B6F23A]'
+                            : 'border-[#223044] bg-[#101722] text-[#98A3B3]'
                         }`}
                       >
                         {short}
@@ -441,11 +534,11 @@ export default function AiReviewStudio() {
 
               {vpSubject === 'TOTAL_SCORE_BAND' && (
                 <div>
-                  <label className="mb-1 block text-slate-400">Score Band</label>
+                  <label className="mb-1 block text-[#687386]">Score Band</label>
                   <select
                     value={vpBand}
                     onChange={(e) => setVpBand(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-white"
+                    className="w-full rounded-lg border border-[#223044] bg-[#101722] px-2.5 py-2 text-[#F5F7FA]"
                   >
                     <option value="0-149">Below 150</option>
                     <option value="150-169">150–169</option>
@@ -456,20 +549,20 @@ export default function AiReviewStudio() {
               )}
 
               <div>
-                <label className="mb-1 block text-slate-400">Your Viewpoint</label>
+                <label className="mb-1 block text-[#687386]">Your Viewpoint</label>
                 <input
                   value={vpText}
                   onChange={(e) => setVpText(e.target.value)}
                   required
-                  placeholder="e.g. India will chase smoothly due to strong death-over SR"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white placeholder-slate-500"
+                  placeholder="e.g. Chasing team holds edge in death overs"
+                  className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3 py-2 text-[#F5F7FA] placeholder-[#687386]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 flex justify-between text-slate-400">
+                <label className="mb-1 flex justify-between text-[#687386]">
                   <span>Confidence</span>
-                  <span className="font-mono-num text-emerald-300">{vpConfidence}%</span>
+                  <span className="font-mono-num text-[#B6F23A]">{vpConfidence}%</span>
                 </label>
                 <input
                   type="range"
@@ -478,81 +571,94 @@ export default function AiReviewStudio() {
                   step={5}
                   value={vpConfidence}
                   onChange={(e) => setVpConfidence(Number(e.target.value))}
-                  className="w-full accent-violet-500"
+                  className="w-full accent-[#B6F23A]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-slate-400">Supporting Reasoning (optional)</label>
+                <label className="mb-1 block text-[#687386]">Reasoning (optional)</label>
                 <textarea
                   rows={2}
                   value={vpReason}
                   onChange={(e) => setVpReason(e.target.value)}
-                  placeholder="Cite past phase stats or bowling match-ups..."
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white placeholder-slate-500"
+                  placeholder="Reference historical run rate or bowling matchup…"
+                  className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3 py-2 text-[#F5F7FA] placeholder-[#687386]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={!user || vpSubmitting || !vpText.trim()}
-                className="w-full rounded-xl bg-emerald-500 py-2.5 font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                className="w-full rounded-lg bg-[#35D0A0] py-2.5 font-bold text-[#080B12] hover:opacity-90 disabled:opacity-45"
               >
-                {vpSubmitting ? 'Scoring against history...' : 'Log Viewpoint Prediction'}
+                {vpSubmitting ? 'Scoring…' : 'Save Viewpoint Prediction'}
               </button>
             </form>
 
             {vpFeedback && (
-              <div className={`rounded-xl border p-3 text-[11px] space-y-1 ${
-                vpFeedback.error
-                  ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-              }`}>
+              <div
+                className={`rounded-lg border p-3 text-[11px] space-y-1 ${
+                  vpFeedback.error
+                    ? 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
+                    : 'border-[#35D0A0]/40 bg-[#35D0A0]/10 text-[#F5F7FA]'
+                }`}
+              >
                 {vpFeedback.error ? (
                   vpFeedback.error
                 ) : (
                   <>
-                    <div className="flex items-center justify-between font-bold">
-                      <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> Saved</span>
-                      <span className="font-mono-num">Alignment {vpFeedback.alignmentScore}/100</span>
+                    <div className="flex items-center justify-between font-bold text-[#35D0A0]">
+                      <span className="inline-flex items-center gap-1">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Saved
+                      </span>
+                      <span className="font-mono-num">Align {vpFeedback.alignmentScore}/100</span>
                     </div>
-                    <p className="text-slate-200">{vpFeedback.aiHistoricalAssessment}</p>
+                    <p className="text-[#98A3B3]">{vpFeedback.aiHistoricalAssessment}</p>
                   </>
                 )}
               </div>
             )}
           </div>
 
-          {/* Community & My Viewpoints */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Viewpoint Consensus ({consensus?.totalViewpoints || 0})
+          <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 space-y-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#98A3B3]">
+              Consensus ({consensus?.totalViewpoints || 0})
             </h3>
             {consensus?.winnerConsensus && (
-              <div className="flex gap-2 font-mono-num text-[11px]">
+              <div className="grid grid-cols-2 gap-2 font-mono-num text-[11px]">
                 {Object.entries(consensus.winnerConsensus).map(([team, count]) => (
-                  <div key={team} className="flex-1 rounded-lg bg-slate-950/70 px-2.5 py-2 text-center">
-                    <div className="font-bold text-white">{team}</div>
-                    <div className="text-emerald-400">{count} call(s)</div>
+                  <div key={team} className="rounded-lg bg-[#101722] px-2.5 py-2 text-center">
+                    <div className="font-bold text-[#F5F7FA]">{team}</div>
+                    <div className="text-[#35D0A0]">{count} call(s)</div>
                   </div>
                 ))}
               </div>
             )}
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
               {(myViewpoints.length ? myViewpoints : consensus?.viewpoints || []).slice(0, 6).map((v) => (
-                <div key={v.id} className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5 text-[11px] space-y-1">
+                <div key={v.id} className="rounded-lg border border-[#223044] bg-[#101722] p-2.5 text-[11px] space-y-1">
                   <div className="flex justify-between font-mono-num">
-                    <span className="text-violet-300 font-semibold">{v.subjectType}</span>
-                    <span className="text-emerald-300">{v.alignmentScore}/100</span>
+                    <span className="font-semibold text-[#B6F23A]">{v.subjectType}</span>
+                    <span className="text-[#F5C451]">{v.alignmentScore}/100</span>
                   </div>
-                  <p className="text-slate-200">{v.predictedViewpoint}</p>
-                  <div className="text-[10px] text-slate-500">{v.outcomeStatus} · Conf {v.confidencePct}%</div>
+                  <p className="text-[#F5F7FA]">{v.predictedViewpoint}</p>
+                  <div className="text-[10px] text-[#687386]">{v.outcomeStatus} · Conf {v.confidencePct}%</div>
                 </div>
               ))}
             </div>
           </div>
         </aside>
       </div>
+
+      <ConfirmationDialog
+        open={Boolean(deleteTargetId)}
+        title="Delete conversation?"
+        description="This permanently removes the conversation and its stored messages from your account."
+        confirmLabel="Delete"
+        tone="danger"
+        onCancel={() => setDeleteTargetId(null)}
+        onConfirm={confirmDeleteConversation}
+      />
     </div>
   );
 }

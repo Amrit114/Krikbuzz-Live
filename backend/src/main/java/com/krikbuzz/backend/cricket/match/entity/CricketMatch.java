@@ -58,6 +58,9 @@ public class CricketMatch {
     @Column(name = "result_summary", length = 300)
     private String resultSummary;
 
+    @Column(nullable = false, length = 30)
+    private String provenance = "MANUAL_ENTRY";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

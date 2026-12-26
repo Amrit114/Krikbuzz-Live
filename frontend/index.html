@@ -1,17 +1,31 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="stadium-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070b14" />
-    <meta name="description" content="Krikbuzz Live — Real-time ball-by-ball cricket platform with predictions, moderated chat, AI commentary, historical review chat, and viewpoint predictions." />
+    <meta name="theme-color" content="#080B12" />
+    <meta name="description" content="Krikbuzz Live — Real-time cricket broadcasting, ball-by-ball analytics, multiplayer Cricket Arena, over predictions, moderated community chat, and AI match intelligence." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-    <title>Krikbuzz Live — Real-Time Cricket & AI Review Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <title>Krikbuzz Live — Broadcast, Arena &amp; AI Analytics</title>
+    <script>
+      // Prevent wrong-theme flash before React mounts
+      (function () {
+        try {
+          var t = localStorage.getItem('krikbuzz_theme');
+          if (!t) {
+            t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'classic-light'
+              : 'stadium-dark';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#070b14] text-slate-100 antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

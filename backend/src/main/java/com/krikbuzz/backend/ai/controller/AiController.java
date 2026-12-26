@@ -43,7 +43,7 @@ public class AiController {
     @PostMapping("/matches/{matchKey}/ask")
     public AskResponse askMatch(
             @PathVariable String matchKey,
-            @RequestBody AskRequest request) {
+            @Valid @RequestBody AskRequest request) {
         return assistantService.ask(matchKey, request.question());
     }
 
@@ -102,8 +102,24 @@ public class AiController {
     public List<ReviewMessageResponse> sendReviewMessage(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long conversationId,
-            @RequestBody SendReviewMessageRequest request) {
+            @Valid @RequestBody SendReviewMessageRequest request) {
         return reviewService.sendMessage(extractUserId(jwt), conversationId, request.content());
+    }
+
+    @PatchMapping("/ai-review/conversations/{conversationId}")
+    public ConversationResponse renameConversation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long conversationId,
+            @Valid @RequestBody RenameConversationRequest request) {
+        return reviewService.renameConversation(extractUserId(jwt), conversationId, request.title());
+    }
+
+    @DeleteMapping("/ai-review/conversations/{conversationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteConversation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long conversationId) {
+        reviewService.deleteConversation(extractUserId(jwt), conversationId);
     }
 
     // ---------- Viewpoint Predictions ----------

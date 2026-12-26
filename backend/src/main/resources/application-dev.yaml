@@ -1,0 +1,16 @@
+# Local development profile ONLY (never enable in production)
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/krikbuzz}
+    username: ${DB_USERNAME:krikbuzz}
+    password: ${DB_PASSWORD:krikbuzz_dev_password}
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:tpz+s2bVnzID7M6nso4ocyD2dlMJo51F/YYachhjWus=}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  seed:
+    sample-data: ${SEED_SAMPLE_DATA:false}

@@ -97,6 +97,7 @@ public class AiReviewHistoryService {
             String bestBowler,
             String reviewHeadline,
             String reviewExcerpt,
+            String provenance,
             Instant playedAt
     ) {}
 
@@ -126,7 +127,17 @@ public class AiReviewHistoryService {
             String mode
     ) {}
 
-    public record SendReviewMessageRequest(String content) {}
+    public record SendReviewMessageRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Message content is required")
+            @jakarta.validation.constraints.Size(max = 2000, message = "Message cannot exceed 2000 characters")
+            String content
+    ) {}
+
+    public record RenameConversationRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Title is required")
+            @jakarta.validation.constraints.Size(max = 175, message = "Title cannot exceed 175 characters")
+            String title
+    ) {}
 
     public record ConversationResponse(
             Long id,
@@ -299,6 +310,27 @@ public class AiReviewHistoryService {
                 .stream()
                 .map(this::toMsgResponse)
                 .toList();
+    }
+
+    @Transactional
+    public ConversationResponse renameConversation(Long userId, Long conversationId, String rawTitle) {
+        if (rawTitle == null || rawTitle.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Conversation title cannot be empty");
+        }
+        AiReviewConversation conv = requireOwnedConversation(userId, conversationId);
+        String trimmed = rawTitle.trim();
+        conv.setTitle(trimmed.length() > 175 ? trimmed.substring(0, 175) : trimmed);
+        conv.setUpdatedAt(Instant.now());
+        AiReviewConversation saved = convRepo.save(conv);
+        CricketMatch match = saved.getMatchId() != null ? matchRepository.findById(saved.getMatchId()).orElse(null) : null;
+        int count = msgRepo.findByConversationIdOrderByCreatedAtAsc(saved.getId()).size();
+        return toConvResponse(saved, match, count);
+    }
+
+    @Transactional
+    public void deleteConversation(Long userId, Long conversationId) {
+        AiReviewConversation conv = requireOwnedConversation(userId, conversationId);
+        convRepo.delete(conv);
     }
 
     @Transactional
@@ -561,7 +593,8 @@ public class AiReviewHistoryService {
                 m.getResultSummary(), i1, i2,
                 top != null ? top.playerName() + " (" + top.runs() + ")" : "N/A",
                 best != null ? best.playerName() + " (" + best.wickets() + "/" + best.runsConceded() + ")" : "N/A",
-                headline, excerpt, m.getScheduledAt() != null ? m.getScheduledAt() : m.getCreatedAt()
+                headline, excerpt, m.getProvenance(),
+                m.getScheduledAt() != null ? m.getScheduledAt() : m.getCreatedAt()
         );
     }
 

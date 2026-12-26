@@ -23,18 +23,20 @@ export const useAuthStore = create((set) => ({
       displayName: data.displayName,
       email: data.email,
       role: data.role,
+      authProvider: data.authProvider || 'LOCAL',
+      mustChangePassword: Boolean(data.mustChangePassword),
     };
     localStorage.setItem('krikbuzz_token', token);
     localStorage.setItem('krikbuzz_user', JSON.stringify(user));
     set({ token, user });
+    return user;
   },
 
   login: async (email, password) => {
     set({ loading: true });
     try {
       const data = await authApi.login({ email, password });
-      useAuthStore.getState().setSession(data);
-      return data;
+      return useAuthStore.getState().setSession(data);
     } finally {
       set({ loading: false });
     }
@@ -44,8 +46,27 @@ export const useAuthStore = create((set) => ({
     set({ loading: true });
     try {
       const data = await authApi.signup({ name, displayName: name, email, password });
-      useAuthStore.getState().setSession(data);
-      return data;
+      return useAuthStore.getState().setSession(data);
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  loginWithGoogle: async (idToken) => {
+    set({ loading: true });
+    try {
+      const data = await authApi.googleLogin(idToken);
+      return useAuthStore.getState().setSession(data);
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    set({ loading: true });
+    try {
+      const data = await authApi.changePassword({ currentPassword, newPassword });
+      return useAuthStore.getState().setSession(data);
     } finally {
       set({ loading: false });
     }

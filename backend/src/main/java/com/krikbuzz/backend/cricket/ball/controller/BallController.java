@@ -9,7 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -29,11 +31,20 @@ public class BallController {
         return ballService.recordBall(inningsId, request);
     }
 
+    /**
+     * Mandatory contract: GET /api/matches/{id}/balls?since={seq} -> { "balls": [...] }
+     */
     @GetMapping("/matches/{matchKey}/balls")
-    public List<BallResponse> getMatchBalls(
+    public Map<String, Object> getMatchBalls(
             @PathVariable String matchKey,
             @RequestParam(required = false) Long since) {
-        return ballService.getMatchBalls(matchKey, since);
+        List<BallResponse> balls = ballService.getMatchBalls(matchKey, since);
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("matchId", matchKey);
+        envelope.put("since", since == null ? 0 : since);
+        envelope.put("count", balls.size());
+        envelope.put("balls", balls);
+        return envelope;
     }
 
     @GetMapping("/innings/{inningsId}/balls")

@@ -4,6 +4,7 @@ import com.krikbuzz.backend.ai.commentary.CommentaryService;
 import com.krikbuzz.backend.ai.commentary.CommentaryService.BallCommentaryInput;
 import com.krikbuzz.backend.ai.entity.Commentary;
 import com.krikbuzz.backend.ai.repository.CommentaryRepository;
+import com.krikbuzz.backend.arena.service.ArenaService;
 import com.krikbuzz.backend.cricket.ball.dto.BallRequest;
 import com.krikbuzz.backend.cricket.ball.dto.BallResponse;
 import com.krikbuzz.backend.cricket.ball.entity.BallEvent;
@@ -46,6 +47,7 @@ public class BallService {
     private final PredictionService predictionService;
     private final CommentaryService commentaryService;
     private final CommentaryRepository commentaryRepository;
+    private final ArenaService arenaService;
 
     public BallService(
             BallRepository ballRepository,
@@ -56,7 +58,8 @@ public class BallService {
             OutboxPublisherService outboxPublisher,
             PredictionService predictionService,
             CommentaryService commentaryService,
-            CommentaryRepository commentaryRepository) {
+            CommentaryRepository commentaryRepository,
+            ArenaService arenaService) {
         this.ballRepository = ballRepository;
         this.inningsRepository = inningsRepository;
         this.matchRepository = matchRepository;
@@ -66,6 +69,7 @@ public class BallService {
         this.predictionService = predictionService;
         this.commentaryService = commentaryService;
         this.commentaryRepository = commentaryRepository;
+        this.arenaService = arenaService;
     }
 
     @Transactional
@@ -191,6 +195,10 @@ public class BallService {
         boolean overCompletedNow = legalDelivery && (innings.getLegalBalls() % 6 == 0);
         if (broadcastLive && (overCompletedNow || inningsCompletedNow)) {
             predictionService.scoreOver(match, innings.getInningsNumber(), overNumber);
+        }
+        // Score entertainment next-ball predictions inside the transaction
+        if (broadcastLive) {
+            arenaService.evaluateBallPredictions(matchId, savedBall.getSequenceNo(), batterRuns, request.extraType(), wicket);
         }
 
         String slug = match.getSlug() != null ? match.getSlug() : String.valueOf(match.getId());

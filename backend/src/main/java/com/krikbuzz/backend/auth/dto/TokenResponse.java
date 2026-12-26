@@ -9,6 +9,7 @@ public record TokenResponse(
         String displayName,
         String email,
         String role,
+        boolean mustChangePassword,
         AuthUserSummary user
 ) {
 }

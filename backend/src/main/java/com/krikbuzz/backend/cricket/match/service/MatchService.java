@@ -157,6 +157,7 @@ public class MatchService {
                 winner == null ? null : winner.getId(),
                 winner == null ? null : winner.getName(),
                 match.getResultSummary(),
+                match.getProvenance(),
                 match.getCreatedAt()
         );
     }

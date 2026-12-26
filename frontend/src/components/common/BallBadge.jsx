@@ -2,28 +2,28 @@ import React from 'react';
 
 export default function BallBadge({ symbol, size = 'md' }) {
   const s = String(symbol ?? '0');
-  let color = 'bg-slate-800 text-slate-300 border-slate-700';
+  let style = 'bg-[#1B2635] text-[#98A3B3] border-[#29384F]';
 
   if (s === 'W') {
-    color = 'bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-sm shadow-rose-500/20';
+    style = 'bg-[#FF5263]/18 text-[#FF5263] border-[#FF5263]/55';
   } else if (s === '6') {
-    color = 'bg-amber-500/20 text-amber-300 border-amber-400/50 shadow-sm shadow-amber-500/20';
+    style = 'bg-[#F5C451]/18 text-[#F5C451] border-[#F5C451]/55';
   } else if (s === '4') {
-    color = 'bg-sky-500/20 text-sky-300 border-sky-400/50';
+    style = 'bg-[#35D0A0]/18 text-[#35D0A0] border-[#35D0A0]/55';
   } else if (s.includes('Wd') || s.includes('Nb')) {
-    color = 'bg-violet-500/20 text-violet-300 border-violet-500/40';
+    style = 'bg-[#FFB84D]/15 text-[#FFB84D] border-[#FFB84D]/45';
   } else if (s === '1' || s === '2' || s === '3') {
-    color = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+    style = 'bg-[#B6F23A]/12 text-[#B6F23A] border-[#B6F23A]/35';
   }
 
   const dims =
     size === 'sm'
       ? 'min-w-[26px] h-[26px] text-[11px] px-1'
-      : 'min-w-[34px] h-[34px] text-xs px-1.5';
+      : 'min-w-[32px] h-[32px] text-xs px-1.5';
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full border font-mono-num font-bold ${dims} ${color}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border font-mono-num font-bold ${dims} ${style}`}
     >
       {s}
     </span>

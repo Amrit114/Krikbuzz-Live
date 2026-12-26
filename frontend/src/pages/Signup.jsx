@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import GoogleSignInButton from '../components/auth/GoogleSignInButton';
 
 export default function Signup() {
   const { signup, loading } = useAuthStore();
@@ -18,77 +19,103 @@ export default function Signup() {
       await signup(name, email, password);
       navigate('/matches/demo');
     } catch (err) {
-      setError(err.friendlyMessage || 'Could not create account');
+      setError(err.friendlyMessage || 'Could not create account.');
     }
   };
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
-      <div className="w-full rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40">
-            <UserPlus className="h-5 w-5" />
+      <div className="w-full rounded-xl border border-[#223044] bg-[#151E2B] p-7 animate-ball-pop">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#35D0A0] text-[#080B12]">
+            <UserPlus className="h-5 w-5" strokeWidth={2.5} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Join Krikbuzz Live</h1>
-            <p className="text-xs text-slate-400">Free FAN account — predict, chat &amp; explore AI reviews</p>
+            <h1 className="font-display text-xl font-extrabold text-[#F5F7FA]">Create FAN account</h1>
+            <p className="text-xs text-[#98A3B3]">Predict overs, chat live &amp; run AI reviews</p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+          <div role="alert" className="mb-4 rounded-lg border border-[#FF5263]/40 bg-[#FF5263]/10 px-3.5 py-2.5 text-xs text-[#FF5263]">
             {error}
           </div>
         )}
 
+        <div className="mb-5">
+          <GoogleSignInButton
+            text="signup_with"
+            onSuccess={() => navigate('/matches/demo')}
+            onError={setError}
+          />
+        </div>
+
+        <div className="mb-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#687386]">
+          <span className="h-px flex-1 bg-[#223044]" />
+          <span>or sign up with email</span>
+          <span className="h-px flex-1 bg-[#223044]" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Display Name</label>
+            <label htmlFor="kb-signup-name" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
+              Display Name
+            </label>
             <input
+              id="kb-signup-name"
               type="text"
+              autoComplete="name"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Amrit"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="Your name"
+              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Email</label>
+            <label htmlFor="kb-signup-email" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
+              Email
+            </label>
             <input
+              id="kb-signup-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="amrit@example.com"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="you@example.com"
+              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Password (min 8 chars)</label>
+            <label htmlFor="kb-signup-password" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
+              Password (min 8 characters)
+            </label>
             <input
+              id="kb-signup-password"
               type="password"
+              autoComplete="new-password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B6F23A] px-4 py-2.5 text-sm font-bold text-[#080B12] hover:opacity-90 disabled:opacity-50 transition"
           >
             <UserPlus className="h-4 w-4" />
-            {loading ? 'Creating account...' : 'Create FAN Account'}
+            {loading ? 'Creating account…' : 'Create Account'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-[#98A3B3]">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-emerald-400 hover:underline">
+          <Link to="/login" className="font-semibold text-[#B6F23A] hover:underline">
             Sign in
           </Link>
         </p>

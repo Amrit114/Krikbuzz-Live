@@ -1,52 +1,271 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: dark;
+@theme {
+  --color-kb-bg: var(--kb-bg);
+  --color-kb-bg-secondary: var(--kb-bg-secondary);
+  --color-kb-card: var(--kb-card);
+  --color-kb-elevated: var(--kb-elevated);
+  --color-kb-border: var(--kb-border);
+  --color-kb-accent: var(--kb-accent);
+  --color-kb-accent-2: var(--kb-accent-2);
+  --color-kb-text: var(--kb-text);
+  --color-kb-text-2: var(--kb-text-2);
+  --color-kb-text-muted: var(--kb-text-muted);
+  --color-kb-wicket: var(--kb-wicket);
+  --color-kb-warning: var(--kb-warning);
+  --color-kb-gold: var(--kb-gold);
 }
 
+/* ======================================================
+   THEME 1: STADIUM DARK (Default)
+   ====================================================== */
+:root,
+html[data-theme="stadium-dark"] {
+  color-scheme: dark;
+  --kb-bg: #080B12;
+  --kb-bg-secondary: #101722;
+  --kb-card: #151E2B;
+  --kb-elevated: #1B2635;
+  --kb-border: #223044;
+  --kb-border-subtle: #1B2534;
+  --kb-accent: #B6F23A;
+  --kb-accent-ink: #080B12;
+  --kb-accent-2: #35D0A0;
+  --kb-text: #F5F7FA;
+  --kb-text-2: #98A3B3;
+  --kb-text-muted: #687386;
+  --kb-wicket: #FF5263;
+  --kb-warning: #FFB84D;
+  --kb-gold: #F5C451;
+}
+
+/* ======================================================
+   THEME 2: CLASSIC LIGHT
+   ====================================================== */
+html[data-theme="classic-light"] {
+  color-scheme: light;
+  --kb-bg: #F3F6FA;
+  --kb-bg-secondary: #FFFFFF;
+  --kb-card: #FFFFFF;
+  --kb-elevated: #EDF2F7;
+  --kb-border: #D5DCE6;
+  --kb-border-subtle: #E2E8F0;
+  --kb-accent: #15803D;
+  --kb-accent-ink: #FFFFFF;
+  --kb-accent-2: #0D9488;
+  --kb-text: #0F172A;
+  --kb-text-2: #475569;
+  --kb-text-muted: #64748B;
+  --kb-wicket: #DC2626;
+  --kb-warning: #D97706;
+  --kb-gold: #B45309;
+}
+
+/* ======================================================
+   THEME 3: MIDNIGHT NEON
+   ====================================================== */
+html[data-theme="midnight-neon"] {
+  color-scheme: dark;
+  --kb-bg: #050814;
+  --kb-bg-secondary: #091022;
+  --kb-card: #0E1529;
+  --kb-elevated: #141E38;
+  --kb-border: #1E2D52;
+  --kb-border-subtle: #15213F;
+  --kb-accent: #38BDF8;
+  --kb-accent-ink: #050814;
+  --kb-accent-2: #22E58B;
+  --kb-text: #F0F6FF;
+  --kb-text-2: #94A8C7;
+  --kb-text-muted: #62789E;
+  --kb-wicket: #FB5A78;
+  --kb-warning: #FFC247;
+  --kb-gold: #FACC15;
+}
+
+/* ======================================================
+   THEME 4: ROYAL CRICKET
+   ====================================================== */
+html[data-theme="royal-cricket"] {
+  color-scheme: dark;
+  --kb-bg: #090E1E;
+  --kb-bg-secondary: #0E162B;
+  --kb-card: #131C38;
+  --kb-elevated: #1B274C;
+  --kb-border: #263664;
+  --kb-border-subtle: #1B284B;
+  --kb-accent: #F5C451;
+  --kb-accent-ink: #090E1E;
+  --kb-accent-2: #35D0A0;
+  --kb-text: #FAF6EC;
+  --kb-text-2: #B0B7CC;
+  --kb-text-muted: #7680A0;
+  --kb-wicket: #FF5D6E;
+  --kb-warning: #FFB84D;
+  --kb-gold: #F5C451;
+}
+
+/* ======================================================
+   SEAMLESS GLOBAL TOKEN BRIDGING ACROSS ALL EXISTING PAGES
+   ====================================================== */
+html[data-theme] .bg-\[\#080B12\] { background-color: var(--kb-bg) !important; }
+html[data-theme] .bg-\[\#101722\] { background-color: var(--kb-bg-secondary) !important; }
+html[data-theme] .bg-\[\#151E2B\] { background-color: var(--kb-card) !important; }
+html[data-theme] .bg-\[\#1B2635\] { background-color: var(--kb-elevated) !important; }
+html[data-theme] .border-\[\#223044\] { border-color: var(--kb-border) !important; }
+html[data-theme] .border-\[\#1B2534\] { border-color: var(--kb-border-subtle) !important; }
+html[data-theme] .divide-\[\#1B2534\] > :not(:last-child) { border-color: var(--kb-border-subtle) !important; }
+html[data-theme] .text-\[\#F5F7FA\] { color: var(--kb-text) !important; }
+html[data-theme] .text-\[\#98A3B3\] { color: var(--kb-text-2) !important; }
+html[data-theme] .text-\[\#687386\] { color: var(--kb-text-muted) !important; }
+html[data-theme] .bg-\[\#B6F23A\] { background-color: var(--kb-accent) !important; color: var(--kb-accent-ink) !important; }
+html[data-theme] .text-\[\#B6F23A\] { color: var(--kb-accent) !important; }
+html[data-theme] .bg-\[\#35D0A0\] { background-color: var(--kb-accent-2) !important; }
+html[data-theme] .text-\[\#35D0A0\] { color: var(--kb-accent-2) !important; }
+html[data-theme] .text-\[\#F5C451\] { color: var(--kb-gold) !important; }
+html[data-theme] .text-\[\#FF5263\] { color: var(--kb-wicket) !important; }
+html[data-theme] .text-\[\#FFB84D\] { color: var(--kb-warning) !important; }
+
+/* Ensure accent buttons keep crisp contrast on light theme */
+html[data-theme="classic-light"] .text-\[\#080B12\] { color: var(--kb-accent-ink) !important; }
+html[data-theme="classic-light"] select,
+html[data-theme="classic-light"] input,
+html[data-theme="classic-light"] textarea {
+  color: var(--kb-text);
+}
+
+/* Base typography & layout safety */
+html,
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #070b14;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.14), transparent),
-    radial-gradient(ellipse 60% 40% at 95% 15%, rgba(139, 92, 246, 0.08), transparent);
+  background-color: var(--kb-bg);
+  color: var(--kb-text);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
-@keyframes pulse-live {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(1.25); }
+:focus-visible {
+  outline: 2px solid var(--kb-accent);
+  outline-offset: 2px;
 }
 
+/* ======================================================
+   CRICKET ANIMATION SYSTEM
+   ====================================================== */
+@keyframes kb-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
 .animate-live-dot {
-  animation: pulse-live 1.5s ease-in-out infinite;
+  animation: kb-live-pulse 1.6s ease-in-out infinite;
 }
 
-@keyframes ball-pop {
-  0% { opacity: 0; transform: translateY(-8px) scale(0.9); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes kb-score-tick {
+  0% { opacity: 0.5; transform: translateY(-3px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.animate-score-tick {
+  animation: kb-score-tick 0.26s ease-out;
 }
 
+@keyframes kb-ball-in {
+  0% { opacity: 0; transform: translateY(-5px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 .animate-ball-pop {
-  animation: ball-pop 0.35s ease-out;
+  animation: kb-ball-in 0.24s ease-out;
 }
 
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+@keyframes kb-bat-swing {
+  0%, 100% { transform: rotate(-28deg); }
+  35% { transform: rotate(38deg); }
+  55% { transform: rotate(12deg); }
 }
-::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+.animate-bat-swing {
+  transform-origin: 36px 26px;
+  animation: kb-bat-swing 2.2s ease-in-out infinite;
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.7);
-  border-radius: 999px;
+
+@keyframes kb-ball-launch {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  25% { opacity: 1; }
+  75% { transform: translate(76px, -36px) scale(0.8); opacity: 1; }
+  100% { transform: translate(110px, -16px) scale(0.5); opacity: 0; }
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.7);
+.animate-ball-launch {
+  animation: kb-ball-launch 2.2s ease-out infinite;
 }
+
+@keyframes kb-bowler-arm {
+  0% { transform: rotate(-160deg); }
+  60%, 100% { transform: rotate(180deg); }
+}
+.animate-bowler-arm {
+  transform-origin: 28px 34px;
+  animation: kb-bowler-arm 1.8s linear infinite;
+}
+
+@keyframes kb-delivery-travel {
+  0% { transform: translateX(0) translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  60% { transform: translateX(48px) translateY(10px); }
+  100% { transform: translateX(92px) translateY(-4px); opacity: 0; }
+}
+.animate-delivery-travel {
+  animation: kb-delivery-travel 1.8s ease-in-out infinite;
+}
+
+@keyframes kb-celebration-in {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.94); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+}
+.animate-celebration {
+  animation: kb-celebration-in 2.4s ease-out forwards;
+}
+
+@keyframes kb-typing-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+.kb-dot-1 { animation: kb-typing-dot 1.2s infinite ease-in-out; }
+.kb-dot-2 { animation: kb-typing-dot 1.2s 0.16s infinite ease-in-out; }
+.kb-dot-3 { animation: kb-typing-dot 1.2s 0.32s infinite ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-dot,
+  .animate-score-tick,
+  .animate-ball-pop,
+  .animate-bat-swing,
+  .animate-ball-launch,
+  .animate-bowler-arm,
+  .animate-delivery-travel,
+  .animate-celebration,
+  .kb-dot-1, .kb-dot-2, .kb-dot-3,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--kb-bg); }
+::-webkit-scrollbar-thumb { background: var(--kb-border); border-radius: 999px; }
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }

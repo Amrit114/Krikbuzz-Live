@@ -5,6 +5,8 @@ public record AuthUserSummary(
         String name,
         String displayName,
         String email,
-        String role
+        String role,
+        String authProvider,
+        boolean mustChangePassword
 ) {
 }

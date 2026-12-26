@@ -1,0 +1,24 @@
+# Automated testing profile
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/krikbuzz_test}
+    username: ${DB_USERNAME:krikbuzz}
+    password: ${DB_PASSWORD:krikbuzz_test_password}
+  flyway:
+    enabled: false
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:tpz+s2bVnzID7M6nso4ocyD2dlMJo51F/YYachhjWus=}
+      expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173
+  simulator:
+    auto-start: false
+  live-demo:
+    bootstrap-enabled: false
+  admin:
+    bootstrap-enabled: false
+  seed:
+    sample-data: false

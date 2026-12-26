@@ -61,13 +61,22 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(org.springframework.security.config.Customizer.withDefaults())
+                        .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public auth & health & WebSocket handshake
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/signup", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/signup", "/api/auth/login", "/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/change-password").hasAnyRole("FAN", "ADMIN")
                         .requestMatchers("/api/health", "/actuator/health", "/actuator/info", "/ws", "/ws/**").permitAll()
+
+                        // Private user GET endpoints under /api/matches MUST be matched BEFORE permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/matches/*/predictions/me").hasAnyRole("FAN", "ADMIN")
 
                         // Public read endpoints
                         .requestMatchers(HttpMethod.GET,
@@ -76,6 +85,8 @@ public class SecurityConfig {
                                 "/api/matches", "/api/matches/**",
                                 "/api/innings/**",
                                 "/api/history/**",
+                                "/api/analytics/**",
+                                "/api/arena/leaderboard",
                                 "/api/ai-review/viewpoints/match/**"
                         ).permitAll()
 
@@ -86,11 +97,12 @@ public class SecurityConfig {
                                 "/api/matches/*/ask"
                         ).hasAnyRole("FAN", "ADMIN")
 
-                        // Authenticated user prediction reads & AI review workspace & viewpoints
+                        // Authenticated user prediction reads & AI review workspace & viewpoints & Cricket Arena
                         .requestMatchers(
                                 "/api/users/me",
                                 "/api/users/me/**",
                                 "/api/ai-review/**",
+                                "/api/arena/**",
                                 "/api/fan/**"
                         ).hasAnyRole("FAN", "ADMIN")
 

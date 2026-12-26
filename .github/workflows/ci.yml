@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
           cache: maven
       - run: chmod +x mvnw
-      - run: ./mvnw -B test -Dtest=ScoringServiceTest,PredictionServiceTest,ChatRateLimiterAndModerationTest,QuestionClassifierTest
+      - run: ./mvnw -B test -Dtest=ScoringServiceTest,PredictionServiceTest,ChatRateLimiterAndModerationTest,QuestionClassifierTest,AnalyticsServiceTest,AiGroundingAndCommentaryTest,BallControllerContractTest,ArenaServiceTest,GoogleAuthAndPasswordTest
       - run: ./mvnw -B -DskipTests package
 
   frontend:
