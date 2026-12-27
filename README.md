@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.svg" alt="Krikbuzz Live banner" width="100%"></p>
+<p align="center"><img src="banner.svg" alt="Krikbuzz Live banner" width="100%"></p>
 
 # Krikbuzz Live
 
@@ -55,7 +55,7 @@ The platform does **not** use a commercial cricket data feed. Live action comes 
 
 **How it works at a high level**
 
-![Delivery flow from recording to display](docs/assets/how-it-works.svg)
+![Delivery flow from recording to display](how-it-works.svg)
 
 1. The simulator, or an administrator, records a delivery through the Spring Boot backend.
 2. The backend applies cricket scoring rules and persists the result in PostgreSQL.
