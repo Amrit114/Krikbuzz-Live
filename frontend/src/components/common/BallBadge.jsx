@@ -1,31 +1,42 @@
 import React from 'react';
 
-export default function BallBadge({ symbol, size = 'md' }) {
+export default function BallBadge({ symbol, size = 'md', isNew = false }) {
   const s = String(symbol ?? '0');
-  let style = 'bg-[#1B2635] text-[#98A3B3] border-[#29384F]';
+  const upper = s.toUpperCase();
+  let style = 'bg-[#19263D] text-[#9BAAC0] border-[#293B57]';
+  let label = s;
 
-  if (s === 'W') {
-    style = 'bg-[#FF5263]/18 text-[#FF5263] border-[#FF5263]/55';
-  } else if (s === '6') {
-    style = 'bg-[#F5C451]/18 text-[#F5C451] border-[#F5C451]/55';
-  } else if (s === '4') {
-    style = 'bg-[#35D0A0]/18 text-[#35D0A0] border-[#35D0A0]/55';
-  } else if (s.includes('Wd') || s.includes('Nb')) {
-    style = 'bg-[#FFB84D]/15 text-[#FFB84D] border-[#FFB84D]/45';
-  } else if (s === '1' || s === '2' || s === '3') {
-    style = 'bg-[#B6F23A]/12 text-[#B6F23A] border-[#B6F23A]/35';
+  if (upper === 'W') {
+    style = 'bg-[#FF4545]/20 text-[#FF5E5E] border-[#FF4545]/60';
+    label = 'W';
+  } else if (upper === '6') {
+    style = 'bg-[#F6C453]/20 text-[#F6C453] border-[#F6C453]/65';
+  } else if (upper === '4') {
+    style = 'bg-[#25C58B]/20 text-[#25C58B] border-[#25C58B]/60';
+  } else if (upper.includes('WD') || upper.includes('NB') || upper.endsWith('B') || upper.endsWith('LB')) {
+    style = 'bg-[#FFB84D]/16 text-[#FFB84D] border-[#FFB84D]/50';
+    label = upper;
+  } else if (s === '3') {
+    style = 'bg-[#A78BFA]/18 text-[#C4B5FD] border-[#A78BFA]/50';
+  } else if (s === '2') {
+    style = 'bg-[#45B8E8]/20 text-[#7DD3FC] border-[#45B8E8]/55';
+  } else if (s === '1') {
+    style = 'bg-[#45B8E8]/12 text-[#45B8E8] border-[#45B8E8]/40';
   }
 
   const dims =
     size === 'sm'
-      ? 'min-w-[26px] h-[26px] text-[11px] px-1'
-      : 'min-w-[32px] h-[32px] text-xs px-1.5';
+      ? 'min-w-[28px] h-[28px] text-[10px] px-1.5'
+      : 'min-w-[34px] h-[34px] text-xs px-2';
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border font-mono-num font-bold ${dims} ${style}`}
+      title={`Delivery: ${label}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border font-mono-num font-bold tracking-tight transition-transform ${
+        isNew ? 'animate-delivery-enter ring-2 ring-[var(--kb-accent)]/40' : ''
+      } ${dims} ${style}`}
     >
-      {s}
+      {label}
     </span>
   );
 }

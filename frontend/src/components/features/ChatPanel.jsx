@@ -1,6 +1,6 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, ShieldCheck } from 'lucide-react';
+import { ArrowDown, Send, ShieldCheck } from 'lucide-react';
 
 function initials(name = 'F') {
   return name
@@ -21,14 +21,45 @@ export default function ChatPanel({
   error = '',
   heightClass = 'h-[460px]',
 }) {
+  const scrollRef = useRef(null);
   const endRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const prevCountRef = useRef(messages.length);
+  const [unseenCount, setUnseenCount] = useState(0);
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 90;
+    isNearBottomRef.current = nearBottom;
+    if (nearBottom) {
+      setUnseenCount(0);
+    }
+  };
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const added = messages.length - prevCountRef.current;
+    prevCountRef.current = messages.length;
+    if (added <= 0) {
+      if (messages.length === 0) setUnseenCount(0);
+      return;
+    }
+    if (isNearBottomRef.current) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    } else {
+      setUnseenCount((c) => c + added);
+    }
   }, [messages.length]);
 
+  const jumpToBottom = () => {
+    isNearBottomRef.current = true;
+    setUnseenCount(0);
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  };
+
   return (
-    <div className={`flex flex-col rounded-xl border border-[#223044] bg-[#151E2B] overflow-hidden ${heightClass}`}>
+    <div className={`relative flex flex-col rounded-xl border border-[#223044] bg-[#151E2B] overflow-hidden ${heightClass}`}>
       {/* Header strip */}
       <div className="flex items-center justify-between border-b border-[#1B2534] bg-[#101722] px-4 py-2.5 text-[11px]">
         <span className="inline-flex items-center gap-1.5 font-semibold text-[#98A3B3]">
@@ -39,7 +70,7 @@ export default function ChatPanel({
           <span className="inline-flex items-center gap-1.5 font-mono-num text-[#687386]">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                wsStatus === 'live' ? 'bg-[#35D0A0]' : 'bg-[#FFB84D]'
+                wsStatus === 'live' ? 'bg-[#35D0A0] animate-live-dot' : 'bg-[#FFB84D]'
               }`}
             />
             {wsStatus === 'live' ? 'Connected' : wsStatus}
@@ -48,18 +79,19 @@ export default function ChatPanel({
       </div>
 
       {/* Messages */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 space-y-2.5 overflow-y-auto p-4">
         {messages.length === 0 ? (
           <p className="py-10 text-center text-xs text-[#687386]">
             No approved messages yet. Start the matchday conversation.
           </p>
         ) : (
-          messages.map((m) => {
+          messages.map((m, idx) => {
             const mine = user && Number(user.id) === Number(m.userId);
+            const isLast = idx === messages.length - 1;
             return (
               <div
                 key={m.id}
-                className={`flex items-start gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}
+                className={`${isLast ? 'animate-ball-pop ' : ''}flex items-start gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}
               >
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#223044] bg-[#1B2635] text-[10px] font-bold text-[#F5F7FA]">
                   {initials(m.username)}
@@ -89,6 +121,17 @@ export default function ChatPanel({
         )}
         <div ref={endRef} />
       </div>
+
+      {/* Scroll-to-latest pill when user is reading older history */}
+      {unseenCount > 0 && (
+        <button
+          type="button"
+          onClick={jumpToBottom}
+          className="animate-delivery-enter absolute bottom-16 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#B6F23A]/50 bg-[#121D30] px-3 py-1.5 text-[11px] font-bold text-[#B6F23A] shadow-lg hover:bg-[#19263D]"
+        >
+          <ArrowDown className="h-3 w-3" /> {unseenCount} new message{unseenCount === 1 ? '' : 's'}
+        </button>
+      )}
 
       {/* Feedback */}
       {error && (

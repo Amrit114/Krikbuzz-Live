@@ -6,6 +6,15 @@ export default function ThemeSwitcher({ compact = false }) {
   const { theme, setTheme } = usePreferencesStore();
   const [open, setOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   if (compact) {
     return (
       <div className="relative">
@@ -25,7 +34,7 @@ export default function ThemeSwitcher({ compact = false }) {
             <div
               role="menu"
               aria-label="Select theme"
-              className="absolute right-0 top-10 z-50 w-64 rounded-xl border border-[#223044] bg-[#151E2B] p-2 shadow-xl"
+              className="animate-dialog-in absolute right-0 top-10 z-50 w-64 rounded-xl border border-[#223044] bg-[#151E2B] p-2 shadow-xl"
             >
               <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#687386]">
                 Appearance Theme

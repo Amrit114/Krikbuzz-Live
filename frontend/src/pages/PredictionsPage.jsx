@@ -16,6 +16,7 @@ const BUCKETS = [
 export default function PredictionsPage() {
   const { user } = useAuthStore();
   const [state, setState] = useState(null);
+  const [countdown, setCountdown] = useState(0);
   const [mine, setMine] = useState([]);
   const [selectedOver, setSelectedOver] = useState('');
   const [feedback, setFeedback] = useState(null);
@@ -26,6 +27,7 @@ export default function PredictionsPage() {
     try {
       const s = await predictionApi.state('demo');
       setState(s);
+      setCountdown(Math.max(0, Number(s.estimatedSecondsUntilLock ?? 0)));
       setSelectedOver((prev) => prev || String(s.openForOver));
       setError('');
       if (user) {
@@ -42,6 +44,12 @@ export default function PredictionsPage() {
     const id = setInterval(load, 3000);
     return () => clearInterval(id);
   }, [user]);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const t = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [countdown]);
 
   const targetOver = Number(selectedOver) || state?.openForOver || 1;
   const overOptions = state
@@ -84,7 +92,7 @@ export default function PredictionsPage() {
             {state && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB84D]/40 bg-[#FFB84D]/10 px-3 py-2 font-mono-num text-xs font-semibold text-[#FFB84D]">
                 <Clock className="h-3.5 w-3.5" />
-                Over {state.openForOver} locks in ~{state.estimatedSecondsUntilLock}s
+                Over {state.openForOver} locks in ~{countdown}s
               </span>
             )}
             <button

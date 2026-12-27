@@ -1,10 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import TopHeader from './TopHeader';
 import MobileNavigation from './MobileNavigation';
 
 export default function AppShell({ children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
 
   return (
     <div className="flex min-h-screen bg-[#080B12] text-[#F5F7FA]">
@@ -15,13 +31,13 @@ export default function AppShell({ children }) {
 
       {/* Mobile Slide-Over Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
             className="fixed inset-0 bg-[#080B12]/75"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 h-full w-64 max-w-[82vw]">
+          <div className="animate-drawer-in relative z-10 h-full w-64 max-w-[82vw]">
             <AppSidebar onNavigate={() => setDrawerOpen(false)} />
           </div>
         </div>
@@ -33,7 +49,11 @@ export default function AppShell({ children }) {
           drawerOpen={drawerOpen}
           onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
         />
-        <main className="min-w-0 flex-1 pb-20 lg:pb-8">{children}</main>
+        <main className="min-w-0 flex-1 pb-20 lg:pb-8">
+          <div key={location.pathname} className="animate-page-enter">
+            {children}
+          </div>
+        </main>
         <footer className="hidden border-t border-[#1B2534] bg-[#080B12] px-6 py-4 text-center text-[11px] text-[#687386] lg:block">
           Krikbuzz Live · Authoritative PostgreSQL Scoring · Synchronized WebSocket Replay · Grounded AI Match Intelligence
         </footer>

@@ -8,6 +8,7 @@
   --color-kb-border: var(--kb-border);
   --color-kb-accent: var(--kb-accent);
   --color-kb-accent-2: var(--kb-accent-2);
+  --color-kb-info: var(--kb-info);
   --color-kb-text: var(--kb-text);
   --color-kb-text-2: var(--kb-text-2);
   --color-kb-text-muted: var(--kb-text-muted);
@@ -17,26 +18,28 @@
 }
 
 /* ======================================================
-   THEME 1: STADIUM DARK (Default)
+   THEME 1: STADIUM DARK (Default — Broadcast Midnight)
    ====================================================== */
 :root,
 html[data-theme="stadium-dark"] {
   color-scheme: dark;
-  --kb-bg: #080B12;
-  --kb-bg-secondary: #101722;
-  --kb-card: #151E2B;
-  --kb-elevated: #1B2635;
-  --kb-border: #223044;
-  --kb-border-subtle: #1B2534;
+  --kb-bg: #080D18;
+  --kb-bg-secondary: #0D1424;
+  --kb-card: #121D30;
+  --kb-elevated: #19263D;
+  --kb-border: #23334B;
+  --kb-border-subtle: #1A2840;
   --kb-accent: #B6F23A;
-  --kb-accent-ink: #080B12;
-  --kb-accent-2: #35D0A0;
-  --kb-text: #F5F7FA;
-  --kb-text-2: #98A3B3;
-  --kb-text-muted: #687386;
-  --kb-wicket: #FF5263;
+  --kb-accent-ink: #080D18;
+  --kb-accent-2: #25C58B;
+  --kb-info: #45B8E8;
+  --kb-purple: #A78BFA;
+  --kb-text: #F5F7FC;
+  --kb-text-2: #9BAAC0;
+  --kb-text-muted: #6C7D98;
+  --kb-wicket: #FF4545;
   --kb-warning: #FFB84D;
-  --kb-gold: #F5C451;
+  --kb-gold: #F6C453;
 }
 
 /* ======================================================
@@ -53,6 +56,8 @@ html[data-theme="classic-light"] {
   --kb-accent: #15803D;
   --kb-accent-ink: #FFFFFF;
   --kb-accent-2: #0D9488;
+  --kb-info: #0284C7;
+  --kb-purple: #7C3AED;
   --kb-text: #0F172A;
   --kb-text-2: #475569;
   --kb-text-muted: #64748B;
@@ -75,6 +80,8 @@ html[data-theme="midnight-neon"] {
   --kb-accent: #38BDF8;
   --kb-accent-ink: #050814;
   --kb-accent-2: #22E58B;
+  --kb-info: #60A5FA;
+  --kb-purple: #C084FC;
   --kb-text: #F0F6FF;
   --kb-text-2: #94A8C7;
   --kb-text-muted: #62789E;
@@ -97,6 +104,8 @@ html[data-theme="royal-cricket"] {
   --kb-accent: #F5C451;
   --kb-accent-ink: #090E1E;
   --kb-accent-2: #35D0A0;
+  --kb-info: #60A5FA;
+  --kb-purple: #A78BFA;
   --kb-text: #FAF6EC;
   --kb-text-2: #B0B7CC;
   --kb-text-muted: #7680A0;
@@ -161,32 +170,160 @@ h1, h2, h3, .font-display {
 }
 
 /* ======================================================
-   CRICKET ANIMATION SYSTEM
+   CRICKET-SPECIFIC ANIMATION SYSTEM (GPU transform/opacity)
    ====================================================== */
 @keyframes kb-live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(255, 69, 69, 0.55);
+  }
+  50% {
+    opacity: 0.6;
+    box-shadow: 0 0 0 5px rgba(255, 69, 69, 0);
+  }
 }
 .animate-live-dot {
-  animation: kb-live-pulse 1.6s ease-in-out infinite;
+  animation: kb-live-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes kb-score-tick {
-  0% { opacity: 0.5; transform: translateY(-3px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0.55; transform: translate3d(0, -4px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .animate-score-tick {
-  animation: kb-score-tick 0.26s ease-out;
+  animation: kb-score-tick 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes kb-ball-in {
-  0% { opacity: 0; transform: translateY(-5px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 .animate-ball-pop {
-  animation: kb-ball-in 0.24s ease-out;
+  animation: kb-ball-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes kb-delivery-enter {
+  0% { opacity: 0; transform: translate3d(12px, 0, 0) scale(0.75); }
+  65% { opacity: 1; transform: translate3d(-2px, 0, 0) scale(1.08); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.animate-delivery-enter {
+  animation: kb-delivery-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes kb-page-enter {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.animate-page-enter {
+  animation: kb-page-enter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes kb-dialog-in {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.97); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.animate-dialog-in {
+  animation: kb-dialog-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes kb-drawer-in {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.animate-drawer-in {
+  animation: kb-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scoreboard boundary sweep (FOUR) */
+@keyframes kb-four-sweep {
+  0% { opacity: 0; transform: translate3d(-110%, 0, 0) skewX(-18deg); }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(130%, 0, 0) skewX(-18deg); }
+}
+.animate-four-sweep {
+  animation: kb-four-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scoreboard gold flash (SIX) */
+@keyframes kb-six-glow {
+  0% { opacity: 0; transform: scale(0.96); }
+  20% { opacity: 1; transform: scale(1); }
+  80% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.02); }
+}
+.animate-six-glow {
+  animation: kb-six-glow 1.9s ease-out forwards;
+}
+
+/* Ball flying along arc on SIX */
+@keyframes kb-six-ball-arc {
+  0% { offset-distance: 0%; opacity: 0; transform: scale(0.7); }
+  12% { opacity: 1; transform: scale(1.05); }
+  85% { opacity: 1; transform: scale(0.85); }
+  100% { offset-distance: 100%; opacity: 0; transform: scale(0.45); }
+}
+.animate-six-ball-arc {
+  offset-path: path("M 40 160 Q 320 -25 600 115");
+  animation: kb-six-ball-arc 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Controlled WICKET impact shake */
+@keyframes kb-wicket-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-4px, 0, 0); }
+  36% { transform: translate3d(4px, 0, 0); }
+  54% { transform: translate3d(-2px, 0, 0); }
+  72% { transform: translate3d(2px, 0, 0); }
+}
+.animate-wicket-shake {
+  animation: kb-wicket-shake 0.42s ease-out;
+}
+
+@keyframes kb-wicket-flash {
+  0% { opacity: 0; }
+  18% { opacity: 0.24; }
+  100% { opacity: 0; }
+}
+.animate-wicket-flash {
+  animation: kb-wicket-flash 0.9s ease-out forwards;
+}
+
+/* Lightweight cricket seam loader spin */
+@keyframes kb-seam-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-seam-spin {
+  animation: kb-seam-spin 1.15s linear infinite;
+}
+
+/* GPU-accelerated skeleton shimmer */
+@keyframes kb-shimmer {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+.kb-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--kb-card);
+}
+.kb-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(155, 170, 192, 0.08),
+    transparent
+  );
+  animation: kb-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Existing hero SVG animations */
 @keyframes kb-bat-swing {
   0%, 100% { transform: rotate(-28deg); }
   35% { transform: rotate(38deg); }
@@ -227,18 +364,18 @@ h1, h2, h3, .font-display {
 }
 
 @keyframes kb-celebration-in {
-  0% { opacity: 0; transform: translateY(-14px) scale(0.94); }
-  15% { opacity: 1; transform: translateY(0) scale(1); }
-  85% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.94); }
+  14% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  84% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.96); }
 }
 .animate-celebration {
-  animation: kb-celebration-in 2.4s ease-out forwards;
+  animation: kb-celebration-in 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes kb-typing-dot {
-  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-3px); }
+  0%, 80%, 100% { opacity: 0.25; transform: translate3d(0, 0, 0); }
+  40% { opacity: 1; transform: translate3d(0, -3px, 0); }
 }
 .kb-dot-1 { animation: kb-typing-dot 1.2s infinite ease-in-out; }
 .kb-dot-2 { animation: kb-typing-dot 1.2s 0.16s infinite ease-in-out; }
@@ -248,12 +385,23 @@ h1, h2, h3, .font-display {
   .animate-live-dot,
   .animate-score-tick,
   .animate-ball-pop,
+  .animate-delivery-enter,
+  .animate-page-enter,
+  .animate-dialog-in,
+  .animate-drawer-in,
+  .animate-four-sweep,
+  .animate-six-glow,
+  .animate-six-ball-arc,
+  .animate-wicket-shake,
+  .animate-wicket-flash,
+  .animate-seam-spin,
   .animate-bat-swing,
   .animate-ball-launch,
   .animate-bowler-arm,
   .animate-delivery-travel,
   .animate-celebration,
   .kb-dot-1, .kb-dot-2, .kb-dot-3,
+  .kb-skeleton::after,
   .animate-pulse,
   .animate-spin {
     animation: none !important;

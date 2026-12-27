@@ -434,13 +434,18 @@ export default function ArenaPage() {
             (() => {
               const q = quizSession.questions[qIndex];
               return (
-                <div className="space-y-4">
+                <div key={q.id} className="animate-ball-pop space-y-4">
                   <div className="flex items-center justify-between text-xs font-mono-num">
                     <span className="text-[#98A3B3]">Q{qIndex + 1} / {quizSession.questions.length} · {q.category}</span>
-                    <span className={quizSeconds <= 5 ? 'font-bold text-[#FF5263]' : 'text-[#FFB84D]'}>
-                      {quizSeconds}s · {quizTotalPts} pts
+                    <span className={quizSeconds <= 5 ? 'font-bold text-[#FF4545]' : 'text-[#FFB84D]'}>
+                      {quizSeconds === 0 ? 'Time up!' : `${quizSeconds}s`} · {quizTotalPts} pts
                     </span>
                   </div>
+                  {quizSeconds === 0 && !quizFeedback && (
+                    <div role="status" className="rounded-lg border border-[#FFB84D]/40 bg-[#FFB84D]/10 px-3 py-2 text-xs text-[#FFB84D]">
+                      Timer expired — select an option to submit your answer and reveal the verified law.
+                    </div>
+                  )}
                   <h3 className="text-base font-bold text-[#F5F7FA]">{q.question}</h3>
                   <div className="grid gap-2.5">
                     {Object.entries(q.options).map(([key, label]) => (

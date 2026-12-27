@@ -11,8 +11,8 @@ export default function LiveMatchCard({ match, compact = false, linkTo }) {
   return (
     <Link
       to={href}
-      className={`group flex flex-col justify-between rounded-xl border bg-[#151E2B] transition hover:border-[#B6F23A]/45 ${
-        isLive ? 'border-[#FF5263]/35' : 'border-[#223044]'
+      className={`group flex flex-col justify-between rounded-xl border bg-[#151E2B] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B6F23A]/50 hover:shadow-lg ${
+        isLive ? 'border-[#FF4545]/40' : 'border-[#223044]'
       } ${compact ? 'p-4' : 'p-5'}`}
     >
       <div className="space-y-3">
@@ -26,7 +26,7 @@ export default function LiveMatchCard({ match, compact = false, linkTo }) {
                 : 'bg-[#1B2635] text-[#98A3B3]'
             }`}
           >
-            {isLive && <span className="h-1.5 w-1.5 rounded-full bg-[#FF5263] animate-live-dot" />}
+            {isLive && <span className="h-1.5 w-1.5 rounded-full bg-[#FF4545] animate-live-dot" />}
             {match.status}
           </span>
           <span className="font-semibold text-[#687386]">{match.matchType}</span>

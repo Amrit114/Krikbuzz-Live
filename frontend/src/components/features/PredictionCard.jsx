@@ -18,11 +18,11 @@ export default function PredictionCard({
       type="button"
       disabled={disabled}
       onClick={() => onSelect(bucket)}
-      className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+      className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-200 ${
         selected
           ? 'border-[#B6F23A] bg-[#B6F23A]/10'
-          : 'border-[#223044] bg-[#101722] hover:border-[#35D0A0]/60'
-      } disabled:cursor-not-allowed disabled:opacity-55`}
+          : 'border-[#223044] bg-[#101722] hover:-translate-y-0.5 hover:border-[#35D0A0]/60'
+      } disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
@@ -43,7 +43,7 @@ export default function PredictionCard({
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-[#1B2635]">
           <div
-            className={selected ? 'h-full bg-[#B6F23A]' : 'h-full bg-[#35D0A0]'}
+            className={`transition-[width] duration-500 ease-out ${selected ? 'h-full bg-[#B6F23A]' : 'h-full bg-[#35D0A0]'}`}
             style={{ width: `${pct}%` }}
           />
         </div>

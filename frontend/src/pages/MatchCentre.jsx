@@ -26,8 +26,9 @@ import ErrorState from '../components/ui/ErrorState';
 import BallBadge from '../components/common/BallBadge';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 import { saveSnapshot, loadSnapshot } from '../utils/offlineCache';
-import { EventCelebrationOverlay, playSoftEventChime } from '../components/animations/CricketAnimations';
+import { AiTypingIndicator, EventCelebrationOverlay, playSoftEventChime } from '../components/animations/CricketAnimations';
 import { usePreferencesStore } from '../store/preferencesStore';
+import { classifyBallEvent, sortBallsDesc } from '../utils/cricketFormat';
 
 export default function MatchCentre() {
   const { matchKey = 'demo' } = useParams();
@@ -58,6 +59,13 @@ export default function MatchCentre() {
   const [predFeedback, setPredFeedback] = useState(null);
   const [celebration, setCelebration] = useState(null);
   const { soundEnabled } = usePreferencesStore();
+  const soundEnabledRef = useRef(soundEnabled);
+  const lastCelebratedSeqRef = useRef(0);
+  const celebrationTimerRef = useRef(null);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const socketRef = useRef(null);
   const voice = useSpeechInput((transcript) => {
@@ -108,7 +116,7 @@ export default function MatchCentre() {
       ]);
       if (!active) return;
 
-      setBalls([...initialBalls].reverse());
+      setBalls(sortBallsDesc(initialBalls));
       setCommentary(comm);
       setChat(msgs);
       setSummaries(sums);
@@ -116,7 +124,9 @@ export default function MatchCentre() {
       setConsensus(cons);
       setLoading(false);
 
-      const initialSeq = sc?.latestSequenceNo || (initialBalls.length ? initialBalls[initialBalls.length - 1].seq : 0);
+      const initialSeq = sc?.latestSequenceNo || (initialBalls.length ? Math.max(...initialBalls.map((b) => Number(b.seq ?? b.sequenceNo ?? 0))) : 0);
+      // Seed gate so reconnecting / replaying historical deliveries never re-fires celebrations
+      lastCelebratedSeqRef.current = initialSeq;
 
       socketRef.current?.disconnect();
       const client = new MatchSocketClient(matchKey, {
@@ -124,24 +134,35 @@ export default function MatchCentre() {
         onStatus: setWsStatus,
         onEvent: (ev) => {
           if (ev.type === 'ball') {
+            const evSeq = Number(ev.seq ?? ev.sequenceNo ?? 0);
             setBalls((prev) => {
-              if (prev.some((b) => b.seq === ev.seq)) return prev;
-              return [ev, ...prev].slice(0, 150);
+              if (prev.some((b) => Number(b.seq ?? b.sequenceNo) === evSeq)) return prev;
+              return sortBallsDesc([ev, ...prev]).slice(0, 150);
             });
             refreshScorecard();
             predictionApi.state(matchKey).then(setPredState).catch(() => {});
 
-            if (ev.wicket || ev.batterRuns === 6 || ev.batterRuns === 4) {
-              const kind = ev.wicket ? 'WICKET' : ev.batterRuns === 6 ? 'SIX' : 'FOUR';
-              const subtitle = ev.wicket
-                ? `${ev.dismissedPlayerName || 'Batter'} dismissed`
-                : `${ev.strikerName || 'Batter'} off ${ev.bowlerName || 'Bowler'}`;
-              setCelebration({ id: ev.seq, kind, title: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`, subtitle });
-              if (soundEnabled) playSoftEventChime(kind);
-              setTimeout(() => setCelebration((cur) => (cur?.id === ev.seq ? null : cur)), 2500);
+            const isLiveFresh = !ev.replayed && evSeq > lastCelebratedSeqRef.current;
+            if (isLiveFresh) {
+              lastCelebratedSeqRef.current = evSeq;
+              const kind = classifyBallEvent(ev);
+              if (kind && kind !== 'DOT') {
+                const subtitle = ev.wicket
+                  ? `${ev.dismissedPlayerName || 'Batter'} dismissed`
+                  : `${ev.strikerName || 'Batter'} off ${ev.bowlerName || 'Bowler'}`;
+                setCelebration({ id: evSeq, kind, title: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`, subtitle });
+                if (soundEnabledRef.current && (kind === 'WICKET' || kind === 'SIX' || kind === 'FOUR')) {
+                  playSoftEventChime(kind);
+                }
+                clearTimeout(celebrationTimerRef.current);
+                celebrationTimerRef.current = setTimeout(() => {
+                  setCelebration((cur) => (cur?.id === evSeq ? null : cur));
+                }, 2500);
+              }
             }
 
             if (
+              !ev.replayed &&
               ev.wicket &&
               localStorage.getItem('krikbuzz_wicket_alerts') === 'true' &&
               'Notification' in window &&
@@ -153,7 +174,8 @@ export default function MatchCentre() {
             }
           } else if (ev.type === 'commentary') {
             setCommentary((prev) => {
-              if (prev.some((c) => c.ballId === ev.ballId)) return prev;
+              const key = ev.ballId ?? ev.sequenceNo;
+              if (prev.some((c) => (c.ballId ?? c.sequenceNo) === key)) return prev;
               return [ev, ...prev].slice(0, 150);
             });
           } else if (ev.type === 'chat') {
@@ -176,6 +198,7 @@ export default function MatchCentre() {
     bootstrap();
     return () => {
       active = false;
+      clearTimeout(celebrationTimerRef.current);
       socketRef.current?.disconnect();
     };
   }, [matchKey]);
@@ -274,6 +297,7 @@ export default function MatchCentre() {
           wsStatus={wsStatus}
           offlineMode={offlineMode}
           lastSyncedAt={lastSyncedAt}
+          scoreboardEvent={celebration}
           actions={
             <div className="flex items-center gap-2">
               <Link
@@ -569,11 +593,20 @@ export default function MatchCentre() {
                 </form>
 
                 <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                  {askLoading && (
+                    <div className="inline-flex items-center gap-2 rounded-lg border border-[#223044] bg-[#101722] px-3 py-2 text-xs text-[#98A3B3]">
+                      <AiTypingIndicator /> <span>Querying verified match statistics…</span>
+                    </div>
+                  )}
                   {askHistory.map((item, idx) => (
-                    <div key={idx} className="rounded-lg border border-[#223044] bg-[#101722] p-3.5 space-y-1.5">
+                    <div key={idx} className="animate-ball-pop rounded-lg border border-[#223044] bg-[#101722] p-3.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="font-semibold text-[#F5F7FA]">{item.question}</span>
-                        <span className="rounded bg-[#1B2635] px-2 py-0.5 font-mono-num text-[10px] text-[#35D0A0]">
+                        <span
+                          className={`rounded bg-[#1B2635] px-2 py-0.5 font-mono-num text-[10px] ${
+                            item.source === 'ERROR' ? 'text-[#FF4545]' : 'text-[#35D0A0]'
+                          }`}
+                        >
                           {item.source}
                         </span>
                       </div>

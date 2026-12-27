@@ -37,6 +37,8 @@ export default function AdminDashboard() {
   const [impWinner, setImpWinner] = useState('IND');
   const [impResult, setImpResult] = useState('');
   const [impVenue, setImpVenue] = useState('');
+  const [matchSearch, setMatchSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
 
   const loadAll = async () => {
     try {
@@ -117,6 +119,16 @@ export default function AdminDashboard() {
   };
 
   const sim = dashboard?.simulator;
+  const filteredMatches = matches.filter((m) =>
+    !matchSearch.trim() ||
+    m.title?.toLowerCase().includes(matchSearch.toLowerCase()) ||
+    m.slug?.toLowerCase().includes(matchSearch.toLowerCase())
+  );
+  const filteredUsers = users.filter((u) =>
+    !userSearch.trim() ||
+    u.displayName?.toLowerCase().includes(userSearch.toLowerCase()) ||
+    u.email?.toLowerCase().includes(userSearch.toLowerCase())
+  );
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
@@ -279,9 +291,21 @@ export default function AdminDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-[#223044] bg-[#151E2B] p-5 space-y-3">
-          <h2 className="font-display text-sm font-bold text-[#F5F7FA]">Matches ({matches.length})</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-[#F5F7FA]">Matches ({filteredMatches.length})</h2>
+            <input
+              value={matchSearch}
+              onChange={(e) => setMatchSearch(e.target.value)}
+              placeholder="Filter matches…"
+              aria-label="Filter matches"
+              className="w-36 rounded-lg border border-[#223044] bg-[#101722] px-2.5 py-1 text-[11px] text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
+            />
+          </div>
           <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-            {matches.map((m) => (
+            {filteredMatches.length === 0 ? (
+              <p className="py-4 text-center text-xs text-[#687386]">No matching fixtures.</p>
+            ) : (
+            filteredMatches.map((m) => (
               <div key={m.id} className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-2.5 text-xs">
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-[#F5F7FA]">{m.title}</div>
@@ -289,18 +313,31 @@ export default function AdminDashboard() {
                     {m.slug || m.id} · {m.provenance || 'MANUAL_ENTRY'}
                   </div>
                 </div>
-                <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${m.status === 'LIVE' ? 'bg-[#FF5263]/15 text-[#FF5263]' : 'bg-[#1B2635] text-[#98A3B3]'}`}>
+                <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${m.status === 'LIVE' ? 'bg-[#FF4545]/18 text-[#FF5E5E]' : 'bg-[#1B2635] text-[#98A3B3]'}`}>
                   {m.status}
                 </span>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </section>
 
         <section className="rounded-xl border border-[#223044] bg-[#151E2B] p-5 space-y-3">
-          <h2 className="font-display text-sm font-bold text-[#F5F7FA]">Users ({users.length})</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-[#F5F7FA]">Users ({filteredUsers.length})</h2>
+            <input
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              placeholder="Filter users…"
+              aria-label="Filter users"
+              className="w-36 rounded-lg border border-[#223044] bg-[#101722] px-2.5 py-1 text-[11px] text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
+            />
+          </div>
           <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-            {users.map((u) => (
+            {filteredUsers.length === 0 ? (
+              <p className="py-4 text-center text-xs text-[#687386]">No matching users.</p>
+            ) : (
+            filteredUsers.map((u) => (
               <div key={u.id} className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-2.5 text-xs">
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-[#F5F7FA]">{u.displayName}</div>
@@ -310,7 +347,8 @@ export default function AdminDashboard() {
                   {u.role}
                 </span>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </section>
       </div>

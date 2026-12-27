@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import GoogleSignInButton from '../components/auth/GoogleSignInButton';
 
@@ -10,6 +10,7 @@ export default function Signup() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
@@ -91,17 +92,27 @@ export default function Signup() {
             <label htmlFor="kb-signup-password" className="mb-1.5 block text-xs font-medium text-[#98A3B3]">
               Password (min 8 characters)
             </label>
-            <input
-              id="kb-signup-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="kb-signup-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="w-full rounded-lg border border-[#223044] bg-[#101722] px-3.5 py-2.5 pr-10 text-sm text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#687386] hover:text-[#F5F7FA]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <button
             type="submit"

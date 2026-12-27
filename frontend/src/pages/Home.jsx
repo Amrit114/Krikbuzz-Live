@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -19,7 +19,9 @@ import LiveMatchCard from '../components/match/LiveMatchCard';
 import StatisticsCard from '../components/ui/StatisticsCard';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
+import EmptyState from '../components/ui/EmptyState';
 import { saveSnapshot, loadSnapshot } from '../utils/offlineCache';
+import { classifyBallEvent, formatBallSymbol } from '../utils/cricketFormat';
 import StadiumHeroBanner from '../components/animations/StadiumHeroBanner';
 
 export default function Home() {
@@ -31,6 +33,9 @@ export default function Home() {
   const [offlineFallback, setOfflineFallback] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [error, setError] = useState('');
+  const [heroEvent, setHeroEvent] = useState(null);
+  const lastHeroSeqRef = useRef(0);
+  const heroTimerRef = useRef(null);
 
   const loadData = async () => {
     setError('');
@@ -74,22 +79,19 @@ export default function Home() {
 
     loadData().then((sc) => {
       if (!active || !sc) return;
+      lastHeroSeqRef.current = sc.latestSequenceNo || 0;
       socket = new MatchSocketClient('demo', {
         initialSeq: sc.latestSequenceNo || 0,
         onStatus: setWsStatus,
         onEvent: (ev) => {
           if (ev.type === 'ball') {
+            const evSeq = Number(ev.seq ?? ev.sequenceNo ?? 0);
             setHeroScorecard((prev) => {
               if (!prev) return prev;
+              if (evSeq <= (prev.latestSequenceNo || 0)) return prev;
               const updated = [...prev.innings];
               const idx = updated.findIndex((i) => i.inningsNumber === ev.innings);
-              const symbol = ev.wicket
-                ? 'W'
-                : ev.extraType === 'WIDE'
-                ? 'Wd'
-                : ev.extraType === 'NO_BALL'
-                ? ev.batterRuns > 0 ? `${ev.batterRuns}+Nb` : 'Nb'
-                : String(ev.runs);
+              const symbol = formatBallSymbol(ev);
               if (idx >= 0) {
                 const inn = updated[idx];
                 updated[idx] = {
@@ -104,13 +106,25 @@ export default function Home() {
               }
               return {
                 ...prev,
-                latestSequenceNo: Math.max(prev.latestSequenceNo || 0, ev.seq || 0),
+                latestSequenceNo: Math.max(prev.latestSequenceNo || 0, evSeq),
                 strikerName: ev.strikerName || prev.strikerName,
                 nonStrikerName: ev.nonStrikerName || prev.nonStrikerName,
                 bowlerName: ev.bowlerName || prev.bowlerName,
                 innings: updated,
               };
             });
+
+            if (!ev.replayed && evSeq > lastHeroSeqRef.current) {
+              lastHeroSeqRef.current = evSeq;
+              const kind = classifyBallEvent(ev);
+              if (kind && kind !== 'DOT') {
+                setHeroEvent({ id: evSeq, kind });
+                clearTimeout(heroTimerRef.current);
+                heroTimerRef.current = setTimeout(() => {
+                  setHeroEvent((cur) => (cur?.id === evSeq ? null : cur));
+                }, 2000);
+              }
+            }
           }
         },
       });
@@ -119,6 +133,7 @@ export default function Home() {
 
     return () => {
       active = false;
+      clearTimeout(heroTimerRef.current);
       socket?.disconnect();
     };
   }, []);
@@ -190,6 +205,7 @@ export default function Home() {
             wsStatus={wsStatus}
             offlineMode={offlineFallback}
             lastSyncedAt={lastSyncedAt}
+            scoreboardEvent={heroEvent}
             actions={
               <Link
                 to="/matches/demo"
@@ -294,11 +310,18 @@ export default function Home() {
           </Link>
         </div>
 
+        {history.length === 0 ? (
+          <EmptyState
+            icon={History}
+            title="No archived matches yet"
+            description="Completed matches and admin-imported records will appear here with grounded AI reviews."
+          />
+        ) : (
         <div className="grid gap-4 md:grid-cols-3">
           {history.slice(0, 3).map((m) => (
             <div
               key={m.id}
-              className="flex flex-col justify-between rounded-xl border border-[#223044] bg-[#151E2B] p-5"
+              className="flex flex-col justify-between rounded-xl border border-[#223044] bg-[#151E2B] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#35D0A0]/45"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-[11px]">
@@ -329,6 +352,7 @@ export default function Home() {
             </div>
           ))}
         </div>
+        )}
       </section>
     </div>
   );
