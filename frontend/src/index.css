@@ -15,6 +15,15 @@
   --color-kb-wicket: var(--kb-wicket);
   --color-kb-warning: var(--kb-warning);
   --color-kb-gold: var(--kb-gold);
+  /* Motion duration tokens */
+  --kb-dur-dot: 500ms;
+  --kb-dur-run: 600ms;
+  --kb-dur-four: 1400ms;
+  --kb-dur-six: 2000ms;
+  --kb-dur-wicket: 1800ms;
+  --kb-dur-extra: 400ms;
+  --kb-dur-over: 900ms;
+  --kb-dur-result: 2500ms;
 }
 
 /* ======================================================

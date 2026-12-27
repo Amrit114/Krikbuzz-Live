@@ -36,7 +36,7 @@ export default function Scoreboard({
   const isFour = evKind === 'FOUR';
   const isSix = evKind === 'SIX';
   const isWicket = evKind === 'WICKET';
-  const isExtra = evKind === 'WD' || evKind === 'NB' || evKind === 'BYE' || evKind === 'LB' || evKind === 'EXTRA';
+  const isExtra = evKind === 'EXTRA' || evKind === 'WD' || evKind === 'NB' || evKind === 'BYE' || evKind === 'LB';
 
   const hasWinProb =
     scorecard.estimatedWinProbTeam1 != null &&
@@ -119,7 +119,7 @@ export default function Scoreboard({
                   : 'bg-[#FFB84D] text-[#080D18]'
               }`}
             >
-              {isExtra ? evKind : `${evKind}!`}
+              {isExtra ? (scoreboardEvent.label || evKind) : `${evKind}!`}
             </span>
           )}
 
@@ -272,7 +272,7 @@ export default function Scoreboard({
                 <span className="font-mono-num text-[#B6F23A]">{scorecard.estimatedWinProbTeam1}%</span>
               </span>
               <span className="hidden text-[10px] uppercase tracking-wider text-[#687386] sm:inline">
-                Estimated Win Probability (model-derived)
+                Estimated Win Probability
               </span>
               <span className="font-semibold text-[#F5F7FA]">
                 <span className="font-mono-num text-[#35D0A0]">{scorecard.estimatedWinProbTeam2}%</span>{' '}

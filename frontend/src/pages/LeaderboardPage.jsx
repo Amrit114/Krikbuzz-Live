@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Medal, RefreshCw } from 'lucide-react';
 import { predictionApi } from '../services/api';
+import { MatchSocketClient } from '../websocket/matchSocket';
 import { useAuthStore } from '../store/authStore';
 import PageHeader from '../components/ui/PageHeader';
 import LeaderboardTable from '../components/features/LeaderboardTable';
@@ -15,6 +16,8 @@ function initials(name = 'F') {
 export default function LeaderboardPage() {
   const { user } = useAuthStore();
   const [board, setBoard] = useState([]);
+  const [prevRanks, setPrevRanks] = useState({});
+  const lastRanksRef = useRef({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -22,6 +25,12 @@ export default function LeaderboardPage() {
     setError('');
     try {
       const data = await predictionApi.leaderboard('demo');
+      setPrevRanks({ ...lastRanksRef.current });
+      const nextMap = {};
+      data.forEach((r) => {
+        nextMap[r.userId] = r.rank;
+      });
+      lastRanksRef.current = nextMap;
       setBoard(data);
     } catch (err) {
       setError(err.friendlyMessage || 'Could not load leaderboard.');
@@ -32,8 +41,19 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 10000);
-    return () => clearInterval(id);
+    const id = setInterval(load, 15000);
+    const socket = new MatchSocketClient('demo', {
+      onEvent: (ev) => {
+        if (ev.type === 'leaderboard_updated' || ev.type === 'prediction_scored') {
+          load();
+        }
+      },
+    });
+    socket.connect();
+    return () => {
+      clearInterval(id);
+      socket.disconnect();
+    };
   }, []);
 
   const top3 = board.slice(0, 3);
@@ -75,6 +95,9 @@ export default function LeaderboardPage() {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F5C451]">
                   <Medal className="h-4 w-4" /> Rank #{entry.rank}
+                  {idx === 0 && (
+                    <img src="/images/trophy.png" alt="" className="h-4 w-4 object-contain" />
+                  )}
                   {isMe && (
                     <span className="ml-1 rounded bg-[#B6F23A]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#B6F23A]">
                       YOU
@@ -116,7 +139,7 @@ export default function LeaderboardPage() {
       {loading ? (
         <LoadingState variant="table" rows={5} />
       ) : (
-        <LeaderboardTable rows={board} currentUserId={user?.id} />
+        <LeaderboardTable rows={board} currentUserId={user?.id} prevRanks={prevRanks} />
       )}
     </div>
   );

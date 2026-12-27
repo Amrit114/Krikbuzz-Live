@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Clock, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Clock, Flame, RefreshCw } from 'lucide-react';
 import { predictionApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import PageHeader from '../components/ui/PageHeader';
 import PredictionCard from '../components/features/PredictionCard';
 import ErrorState from '../components/ui/ErrorState';
 import { RollingNumber } from '../components/animations/CricketAnimations';
+import { computePredictionStreak } from '../motion/tokens';
+import { playSound } from '../motion/soundEngine';
 
 const BUCKETS = [
   { id: '0-5', label: '0–5 Runs', desc: 'Disciplined bowling or wicket expected' },
@@ -67,6 +69,7 @@ export default function PredictionsPage() {
         innings: state.currentInnings,
         over: targetOver,
       });
+      playSound('LOCK');
       setFeedback({ ok: true, text: `Prediction saved: ${bucket} runs for Over ${targetOver}.` });
       await load();
     } catch (err) {
@@ -81,6 +84,7 @@ export default function PredictionsPage() {
     : null;
 
   const totalVotes = Object.values(state?.openOverDistribution || {}).reduce((s, n) => s + n, 0);
+  const streak = computePredictionStreak(mine);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -90,6 +94,11 @@ export default function PredictionsPage() {
         description="Predict total runs scored (including extras) before the over begins. Atomic DB locking prevents late submissions."
         actions={
           <>
+            {streak > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#F6C453]/45 bg-[#F6C453]/12 px-3 py-2 font-mono-num text-xs font-bold text-[#F6C453]">
+                <Flame className="h-3.5 w-3.5" /> {streak} streak
+              </span>
+            )}
             {state && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB84D]/40 bg-[#FFB84D]/10 px-3 py-2 font-mono-num text-xs font-semibold text-[#FFB84D]">
                 <Clock className="h-3.5 w-3.5" />

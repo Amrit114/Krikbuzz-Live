@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, Send, ShieldCheck } from 'lucide-react';
+import { useUiStore } from '../../store/uiStore';
 
 function initials(name = 'F') {
   return name
@@ -21,6 +22,7 @@ export default function ChatPanel({
   error = '',
   heightClass = 'h-[460px]',
 }) {
+  const setComposingText = useUiStore((s) => s.setComposingText);
   const scrollRef = useRef(null);
   const endRef = useRef(null);
   const isNearBottomRef = useRef(true);
@@ -51,6 +53,8 @@ export default function ChatPanel({
       setUnseenCount((c) => c + added);
     }
   }, [messages.length]);
+
+  useEffect(() => () => setComposingText(false), [setComposingText]);
 
   const jumpToBottom = () => {
     isNearBottomRef.current = true;
@@ -150,6 +154,8 @@ export default function ChatPanel({
             <input
               value={value}
               onChange={(e) => onChange(e.target.value)}
+              onFocus={() => setComposingText(true)}
+              onBlur={() => setComposingText(false)}
               placeholder="Write a message to fans…"
               aria-label="Chat message"
               className="min-w-0 flex-1 rounded-lg border border-[#223044] bg-[#151E2B] px-3 py-2 text-xs text-[#F5F7FA] placeholder-[#687386] focus:border-[#B6F23A] focus:outline-none"

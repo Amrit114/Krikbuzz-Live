@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krikbuzz-live-v2';
+const CACHE_NAME = 'krikbuzz-live-v3';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -21,9 +21,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Cache-first runtime caching for /images/* so only the active theme background
-  // and used sprites download and stay cached offline (avoids precaching all 4 WebPs).
-  if (url.pathname.startsWith('/images/')) {
+  // Runtime cache-first for /images/* and /sounds/* so unused theme BGs and audio stay lazy
+  if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/sounds/')) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);

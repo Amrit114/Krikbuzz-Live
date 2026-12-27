@@ -21,7 +21,11 @@ import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
 import { saveSnapshot, loadSnapshot } from '../utils/offlineCache';
-import { classifyBallEvent, formatBallSymbol } from '../utils/cricketFormat';
+import { formatBallSymbol } from '../utils/cricketFormat';
+import { useMatchEffects } from '../motion/useMatchEffects';
+import EffectsStage from '../motion/EffectsStage';
+import SinceYouLeftBanner from '../motion/effects/SinceYouLeftBanner';
+import { usePreferencesStore } from '../store/preferencesStore';
 import StadiumHeroBanner from '../components/animations/StadiumHeroBanner';
 
 export default function Home() {
@@ -33,10 +37,25 @@ export default function Home() {
   const [offlineFallback, setOfflineFallback] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [error, setError] = useState('');
-  const [heroEvent, setHeroEvent] = useState(null);
-  const lastHeroSeqRef = useRef(0);
-  const heroSyncCompleteRef = useRef(false);
-  const heroTimerRef = useRef(null);
+  const effectsLevel = usePreferencesStore((s) => s.effectsLevel);
+  const effects = useMatchEffects();
+  const [parallaxY, setParallaxY] = useState(0);
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (effectsLevel !== 'full' || reduced) {
+      setParallaxY(0);
+      return;
+    }
+    const onScroll = () => {
+      const y = Math.min(28, window.scrollY * 0.06);
+      setParallaxY(y);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [effectsLevel]);
 
   const loadData = async () => {
     setError('');
@@ -80,20 +99,16 @@ export default function Home() {
 
     loadData().then((sc) => {
       if (!active || !sc) return;
-      lastHeroSeqRef.current = sc.latestSequenceNo || 0;
-      heroSyncCompleteRef.current = false;
+      effects.resetForStream(sc.latestSequenceNo || 0);
       socket = new MatchSocketClient('demo', {
         initialSeq: sc.latestSequenceNo || 0,
         onStatus: (status) => {
           setWsStatus(status);
-          if (status === 'connecting' || status === 'reconnecting') {
-            heroSyncCompleteRef.current = false;
-          }
+          effects.handleStatusChange(status);
         },
         onEvent: (ev) => {
           if (ev.type === 'sync_complete') {
-            lastHeroSeqRef.current = Math.max(lastHeroSeqRef.current, Number(ev.boundarySeq || 0));
-            heroSyncCompleteRef.current = true;
+            effects.handleSyncComplete(ev);
             return;
           }
           if (ev.type === 'ball') {
@@ -125,23 +140,7 @@ export default function Home() {
                 innings: updated,
               };
             });
-
-            if (
-              heroSyncCompleteRef.current &&
-              !ev.replayed &&
-              !document.hidden &&
-              evSeq > lastHeroSeqRef.current
-            ) {
-              lastHeroSeqRef.current = evSeq;
-              const kind = classifyBallEvent(ev);
-              if (kind && kind !== 'DOT') {
-                setHeroEvent({ id: evSeq, kind });
-                clearTimeout(heroTimerRef.current);
-                heroTimerRef.current = setTimeout(() => {
-                  setHeroEvent((cur) => (cur?.id === evSeq ? null : cur));
-                }, 1800);
-              }
-            }
+            effects.handleBallEvent(ev);
           }
         },
       });
@@ -150,7 +149,7 @@ export default function Home() {
 
     return () => {
       active = false;
-      clearTimeout(heroTimerRef.current);
+      effects.dismissEffect();
       socket?.disconnect();
     };
   }, []);
@@ -177,7 +176,19 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6">
-      {/* Broadcast Stadium Hero */}
+      <EffectsStage
+        activeEffect={effects.activeEffect}
+        inningsBreak={effects.inningsBreak}
+        announcement={effects.announcement}
+        onSkip={effects.dismissEffect}
+        onDismissInningsBreak={effects.dismissInningsBreak}
+      />
+      <SinceYouLeftBanner
+        summary={effects.sinceYouLeft}
+        onDismiss={effects.dismissSinceYouLeft}
+      />
+      {/* Broadcast Stadium Hero with gentle scroll parallax */}
+      <div style={{ transform: parallaxY ? `translate3d(0, ${parallaxY}px, 0)` : undefined }}>
       <StadiumHeroBanner>
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#35D0A0]">
           Broadcast Command Centre · Multi-Theme PWA
@@ -197,6 +208,7 @@ export default function Home() {
           </Link>
         </div>
       </StadiumHeroBanner>
+      </div>
 
       {error && <ErrorState message={error} onRetry={loadData} />}
 
@@ -210,7 +222,7 @@ export default function Home() {
             wsStatus={wsStatus}
             offlineMode={offlineFallback}
             lastSyncedAt={lastSyncedAt}
-            scoreboardEvent={heroEvent}
+            scoreboardEvent={effects.activeEffect}
             actions={
               <Link
                 to="/matches/demo"

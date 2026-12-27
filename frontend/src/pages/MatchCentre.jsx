@@ -12,28 +12,34 @@ import {
   Radio,
   Trophy,
 } from 'lucide-react';
-import { matchApi, predictionApi, chatApi, aiApi } from '../services/api';
+import { motion } from 'motion/react';
+import { matchApi, predictionApi, chatApi, aiApi, authApi } from '../services/api';
 import { MatchSocketClient } from '../websocket/matchSocket';
 import { useAuthStore } from '../store/authStore';
 import Scoreboard from '../components/match/Scoreboard';
 import CommentaryFeed from '../components/match/CommentaryFeed';
 import PredictionCard from '../components/features/PredictionCard';
 import ChatPanel from '../components/features/ChatPanel';
-import AiInlineChart from '../components/charts/AiInlineChart';
+import MomentumChart from '../components/charts/MomentumChart';
 import ChartCard from '../components/ui/ChartCard';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import BallBadge from '../components/common/BallBadge';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 import { saveSnapshot, loadSnapshot } from '../utils/offlineCache';
-import { AiTypingIndicator, EventCelebrationOverlay, playSoftEventChime } from '../components/animations/CricketAnimations';
-import { useCricketEventAnimator } from '../hooks/useCricketEventAnimator';
+import { AiTypingIndicator } from '../components/animations/CricketAnimations';
+import EffectsStage from '../motion/EffectsStage';
+import SinceYouLeftBanner from '../motion/effects/SinceYouLeftBanner';
+import PredictionRevealCard from '../motion/effects/PredictionRevealCard';
+import AchievementUnlockCard from '../motion/effects/AchievementUnlockCard';
+import { useMatchEffects } from '../motion/useMatchEffects';
+import { playSound } from '../motion/soundEngine';
+import { SPRINGS } from '../motion/tokens';
+import { sortBallsDesc } from '../utils/cricketFormat';
 
-const DevAnimationPanel = import.meta.env.DEV
-  ? lazy(() => import('../components/animations/DevAnimationPanel'))
+const DevTriggerPanel = import.meta.env.DEV
+  ? lazy(() => import('../motion/DevTriggerPanel'))
   : null;
-import { usePreferencesStore } from '../store/preferencesStore';
-import { classifyBallEvent, sortBallsDesc } from '../utils/cricketFormat';
 
 export default function MatchCentre() {
   const { matchKey = 'demo' } = useParams();
@@ -62,15 +68,44 @@ export default function MatchCentre() {
   const [askHistory, setAskHistory] = useState([]);
   const [askLoading, setAskLoading] = useState(false);
   const [predFeedback, setPredFeedback] = useState(null);
+  const [revealPrediction, setRevealPrediction] = useState(null);
+  const [unlockedAchievement, setUnlockedAchievement] = useState(null);
   const [showStickyBar, setShowStickyBar] = useState(false);
-  const { soundEnabled } = usePreferencesStore();
-  const soundEnabledRef = useRef(soundEnabled);
   const scoreboardSentinelRef = useRef(null);
-  const animator = useCricketEventAnimator();
+  const seenAchievementsRef = useRef(new Set());
+  const ballsRef = useRef([]);
+  const scorecardRef = useRef(null);
+  const effects = useMatchEffects();
 
   useEffect(() => {
-    soundEnabledRef.current = soundEnabled;
-  }, [soundEnabled]);
+    ballsRef.current = balls;
+  }, [balls]);
+
+  useEffect(() => {
+    scorecardRef.current = scorecard;
+  }, [scorecard]);
+
+  useEffect(() => {
+    if (!user) {
+      seenAchievementsRef.current.clear();
+      return;
+    }
+    authApi.myAchievements().then((list) => {
+      seenAchievementsRef.current = new Set((list || []).map((a) => a.id));
+    }).catch(() => {});
+  }, [user]);
+
+  const checkNewAchievements = () => {
+    if (!user) return;
+    authApi.myAchievements().then((list) => {
+      const fresh = (list || []).find((a) => !seenAchievementsRef.current.has(a.id));
+      (list || []).forEach((a) => seenAchievementsRef.current.add(a.id));
+      if (fresh) {
+        setUnlockedAchievement(fresh);
+        playSound('POINTS');
+      }
+    }).catch(() => {});
+  };
 
   useEffect(() => {
     const el = scoreboardSentinelRef.current;
@@ -141,44 +176,40 @@ export default function MatchCentre() {
       setLoading(false);
 
       const initialSeq = sc?.latestSequenceNo || (initialBalls.length ? Math.max(...initialBalls.map((b) => Number(b.seq ?? b.sequenceNo ?? 0))) : 0);
-      animator.resetForStream(initialSeq);
+      effects.resetForStream(initialSeq);
 
       socketRef.current?.disconnect();
       const client = new MatchSocketClient(matchKey, {
         initialSeq,
         onStatus: (status) => {
           setWsStatus(status);
-          if (status === 'connecting' || status === 'reconnecting') {
-            animator.markSyncing();
-          }
+          effects.handleStatusChange(status);
         },
         onEvent: (ev) => {
           if (ev.type === 'sync_complete') {
-            animator.markSyncComplete(Number(ev.boundarySeq || 0));
+            effects.handleSyncComplete(ev);
             return;
           }
           if (ev.type === 'ball') {
             const evSeq = Number(ev.seq ?? ev.sequenceNo ?? 0);
-            setBalls((prev) => {
-              if (prev.some((b) => Number(b.seq ?? b.sequenceNo) === evSeq)) return prev;
-              return sortBallsDesc([ev, ...prev]).slice(0, 150);
-            });
+            let updatedBalls = ballsRef.current;
+            if (!updatedBalls.some((b) => Number(b.seq ?? b.sequenceNo) === evSeq)) {
+              updatedBalls = sortBallsDesc([ev, ...updatedBalls]).slice(0, 300);
+              ballsRef.current = updatedBalls;
+              setBalls(updatedBalls);
+            }
             refreshScorecard();
             predictionApi.state(matchKey).then(setPredState).catch(() => {});
 
-            const fired = animator.triggerBall(ev, {
-              title: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`,
-              subtitle: ev.wicket
-                ? 'Wicket fallen'
-                : `${ev.strikerName || 'Batter'} off ${ev.bowlerName || 'Bowler'}`,
-            });
-            const kind = classifyBallEvent(ev);
-            if (fired && soundEnabledRef.current && (kind === 'WICKET' || kind === 'SIX' || kind === 'FOUR')) {
-              playSoftEventChime(kind);
-            }
+            const overNo = ev.over ?? ev.overNumber;
+            const innNo = ev.innings;
+            const overChips = updatedBalls.filter(
+              (b) => (b.over ?? b.overNumber) === overNo && b.innings === innNo
+            );
+            effects.handleBallEvent(ev, overChips);
 
             if (
-              fired &&
+              !ev.replayed &&
               ev.wicket &&
               localStorage.getItem('krikbuzz_wicket_alerts') === 'true' &&
               'Notification' in window &&
@@ -192,18 +223,50 @@ export default function MatchCentre() {
             setCommentary((prev) => {
               const key = ev.ballId ?? ev.sequenceNo;
               if (prev.some((c) => (c.ballId ?? c.sequenceNo) === key)) return prev;
-              return [ev, ...prev].slice(0, 150);
+              return [ev, ...prev].slice(0, 200);
             });
           } else if (ev.type === 'chat') {
             setChat((prev) => {
               if (prev.some((m) => m.id === ev.id)) return prev;
               return [...prev, { id: ev.id, userId: ev.userId, username: ev.username, text: ev.text, createdAt: ev.timestamp }];
             });
-          } else if (ev.type === 'prediction_locked' || ev.type === 'prediction_scored') {
+          } else if (ev.type === 'prediction_locked') {
             predictionApi.state(matchKey).then(setPredState).catch(() => {});
-          } else if (ev.type === 'innings_completed' || ev.type === 'match_completed') {
+          } else if (ev.type === 'prediction_scored') {
+            predictionApi.state(matchKey).then(setPredState).catch(() => {});
+            if (user) {
+              predictionApi.mine(matchKey).then((list) => {
+                const matched = (list || []).find(
+                  (p) => Number(p.innings) === Number(ev.innings) && Number(p.over) === Number(ev.over)
+                );
+                if (matched) {
+                  setRevealPrediction(matched);
+                  if (Number(matched.points ?? 0) > 0) playSound('POINTS');
+                }
+              }).catch(() => {});
+              checkNewAchievements();
+            }
+          } else if (ev.type === 'innings_completed') {
             matchApi.summaries(matchKey).then(setSummaries).catch(() => {});
-            refreshScorecard();
+            refreshScorecard().then((scNext) => {
+              const inn = scNext?.innings?.[scNext.innings.length - 1];
+              if (inn) {
+                effects.showInningsBreak({
+                  title: `End of Innings ${inn.inningsNumber} — ${inn.battingTeamName}`,
+                  scoreText: `${inn.battingTeamShort} ${inn.totalRuns}/${inn.wickets} (${inn.overs} ov)`,
+                  targetText: `${inn.bowlingTeamName} need ${inn.totalRuns + 1} runs to win.`,
+                });
+              }
+            });
+          } else if (ev.type === 'match_completed') {
+            matchApi.summaries(matchKey).then(setSummaries).catch(() => {});
+            refreshScorecard().then((scNext) => {
+              effects.showMatchResult({
+                resultText: scNext?.resultSummary || 'Match Complete',
+                matchTitle: scNext?.title || '',
+                matchKey,
+              });
+            });
           }
         },
       });
@@ -214,7 +277,7 @@ export default function MatchCentre() {
     bootstrap();
     return () => {
       active = false;
-      animator.cancelEffect();
+      effects.dismissEffect();
       socketRef.current?.disconnect();
     };
   }, [matchKey]);
@@ -269,8 +332,10 @@ export default function MatchCentre() {
         innings: predState.currentInnings,
         over: predState.openForOver,
       });
+      playSound('LOCK');
       setPredFeedback({ ok: true, text: `Locked in ${bucket} runs for Over ${predState.openForOver}.` });
       predictionApi.state(matchKey).then(setPredState).catch(() => {});
+      checkNewAchievements();
     } catch (err) {
       setPredFeedback({ ok: false, text: err.friendlyMessage || 'Prediction rejected.' });
     }
@@ -279,15 +344,6 @@ export default function MatchCentre() {
   const currentInn = scorecard?.innings?.[scorecard.innings.length - 1];
   const viewedInn = scorecard?.innings?.find((i) => i.inningsNumber === selectedInnings) || currentInn;
   const totalOpenVotes = Object.values(predState?.openOverDistribution || {}).reduce((s, n) => s + n, 0);
-
-  const momentumChart = currentInn?.overSummaries?.length
-    ? {
-        chartType: 'over_comparison',
-        title: `Runs per Over — ${currentInn.battingTeamShort}`,
-        series: ['Runs'],
-        data: currentInn.overSummaries.map((o) => ({ label: `${o.overNumber}`, Runs: o.runs })),
-      }
-    : null;
 
   const tabs = [
     { id: 'commentary', label: 'Commentary', icon: Radio },
@@ -302,12 +358,30 @@ export default function MatchCentre() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-      <EventCelebrationOverlay event={animator.activeEffect} />
-      {DevAnimationPanel && (
+      <EffectsStage
+        activeEffect={effects.activeEffect}
+        inningsBreak={effects.inningsBreak}
+        announcement={effects.announcement}
+        onSkip={effects.dismissEffect}
+        onDismissInningsBreak={effects.dismissInningsBreak}
+      />
+      <PredictionRevealCard
+        prediction={revealPrediction}
+        onDismiss={() => setRevealPrediction(null)}
+      />
+      <AchievementUnlockCard
+        achievement={unlockedAchievement}
+        onDismiss={() => setUnlockedAchievement(null)}
+      />
+      {DevTriggerPanel && (
         <Suspense fallback={null}>
-          <DevAnimationPanel onTrigger={(kind, label) => animator.triggerManual(kind, label)} />
+          <DevTriggerPanel effects={effects} />
         </Suspense>
       )}
+      <SinceYouLeftBanner
+        summary={effects.sinceYouLeft}
+        onDismiss={effects.dismissSinceYouLeft}
+      />
       {error && !scorecard && <ErrorState message={error} onRetry={refreshScorecard} />}
 
       {/* Compact Sticky Mobile Score Bar (appears only when main scoreboard scrolls out of view) */}
@@ -343,7 +417,7 @@ export default function MatchCentre() {
             wsStatus={wsStatus}
             offlineMode={offlineMode}
             lastSyncedAt={lastSyncedAt}
-            scoreboardEvent={animator.activeEffect}
+            scoreboardEvent={effects.activeEffect}
             actions={
               <div className="flex items-center gap-2">
                 <Link
@@ -364,23 +438,34 @@ export default function MatchCentre() {
         )}
       </div>
 
-      {/* Full-width Match Centre Tabs right below scoreboard & recent balls strip */}
+      {/* Full-width Match Centre Tabs with sliding active indicator */}
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Match centre sections">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={activeTab === t.id}
-            onClick={() => setActiveTab(t.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              activeTab === t.id
-                ? 'bg-[#B6F23A] text-[#080B12]'
-                : 'border border-[#223044] bg-[#151E2B] text-[#98A3B3] hover:text-[#F5F7FA]'
-            }`}
-          >
-            <t.icon className="h-3.5 w-3.5" /> {t.label}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(t.id)}
+              className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                active
+                  ? 'text-[#080B12]'
+                  : 'border border-[#223044] bg-[#151E2B] text-[#98A3B3] hover:text-[#F5F7FA]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="kb-mc-active-tab"
+                  transition={SPRINGS.pill}
+                  className="absolute inset-0 rounded-lg bg-[#B6F23A]"
+                />
+              )}
+              <t.icon className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -725,7 +810,11 @@ export default function MatchCentre() {
 
         {/* Right Analytics Rail */}
         <aside className="min-w-0 space-y-4 lg:col-span-4">
-          {momentumChart && <AiInlineChart chart={momentumChart} height={220} />}
+          <MomentumChart
+            overSummaries={currentInn?.overSummaries || []}
+            teamShort={currentInn?.battingTeamShort || ''}
+            height={230}
+          />
 
           {currentInn?.phaseBreakdown?.length > 0 && (
             <ChartCard title="Phase Scoring" badge="Live Data">

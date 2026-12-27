@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AppShell from './components/layout/AppShell';
 import LoadingState from './components/ui/LoadingState';
@@ -28,6 +29,7 @@ function RouteLoader() {
 
 export default function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <AppShell>
         <Suspense fallback={<RouteLoader />}>
@@ -52,5 +54,6 @@ export default function App() {
         </Suspense>
       </AppShell>
     </BrowserRouter>
+    </MotionConfig>
   );
 }

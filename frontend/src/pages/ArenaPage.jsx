@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { arenaApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
+import { useUiStore } from '../store/uiStore';
 import PageHeader from '../components/ui/PageHeader';
 import ErrorState from '../components/ui/ErrorState';
 
@@ -37,6 +38,8 @@ export default function ArenaPage() {
   const [joinCode, setJoinCode] = useState('');
   const [room, setRoom] = useState(null);
   const [isPrivate, setIsPrivate] = useState(false);
+  const [revealCountdown, setRevealCountdown] = useState(0);
+  const setTakingQuiz = useUiStore((s) => s.setTakingQuiz);
 
   // Quiz Battle state
   const [difficulty, setDifficulty] = useState('EASY');
@@ -78,14 +81,33 @@ export default function ArenaPage() {
     arenaApi.challenge().then(setChallenge).catch(() => {});
   }, [user]);
 
+  // Sync focus mode while a quiz is active so match moments downgrade to small toasts
+  useEffect(() => {
+    const active = Boolean(quizSession && qIndex < quizSession.questions.length);
+    setTakingQuiz(active);
+    return () => setTakingQuiz(false);
+  }, [quizSession, qIndex, setTakingQuiz]);
+
+  // 3-2-1 Hand Cricket reveal countdown when a turn resolves
+  useEffect(() => {
+    if (revealCountdown <= 0) return;
+    const t = setTimeout(() => setRevealCountdown((n) => Math.max(0, n - 1)), 350);
+    return () => clearTimeout(t);
+  }, [revealCountdown]);
+
   // Poll active Hand Cricket room every 2s so opponent actions reflect promptly
   useEffect(() => {
     if (!room?.roomCode || !user || room.status === 'COMPLETED') return;
     const id = setInterval(() => {
-      arenaApi.getRoom(room.roomCode).then(setRoom).catch(() => {});
+      arenaApi.getRoom(room.roomCode).then((next) => {
+        if (room.myPickLocked && !next.myPickLocked && next.lastEventText !== room.lastEventText) {
+          setRevealCountdown(3);
+        }
+        setRoom(next);
+      }).catch(() => {});
     }, 2000);
     return () => clearInterval(id);
-  }, [room?.roomCode, room?.status, user]);
+  }, [room?.roomCode, room?.status, room?.myPickLocked, room?.lastEventText, user]);
 
   // Quiz countdown timer
   useEffect(() => {
@@ -326,7 +348,9 @@ export default function ArenaPage() {
                   className="animate-reveal-flip rounded-lg border border-[#23334B] bg-[#101722] px-4 py-3.5 text-center"
                 >
                   <div className="text-[10px] font-bold uppercase tracking-widest text-[#45B8E8]">
-                    {room.status === 'COMPLETED'
+                    {revealCountdown > 0
+                      ? 'Revealing Turn…'
+                      : room.status === 'COMPLETED'
                       ? 'Final Result'
                       : room.status === 'TOSS_CHOOSE'
                       ? 'Toss Decision'
@@ -334,8 +358,14 @@ export default function ArenaPage() {
                       ? 'Pick Locked — Waiting for Opponent'
                       : 'Latest Reveal / Turn Update'}
                   </div>
-                  <div className="mt-1 text-sm font-bold text-[#F5F7FA]">
-                    {room.lastEventText}
+                  <div className="mt-1 font-display text-sm font-bold text-[#F5F7FA]">
+                    {revealCountdown > 0 ? (
+                      <span className="font-mono-num text-2xl font-extrabold text-[#F6C453]">
+                        {revealCountdown}…
+                      </span>
+                    ) : (
+                      room.lastEventText
+                    )}
                   </div>
                 </div>
 
@@ -457,9 +487,30 @@ export default function ArenaPage() {
                 <div key={q.id} className="animate-ball-pop space-y-4">
                   <div className="flex items-center justify-between text-xs font-mono-num">
                     <span className="text-[#98A3B3]">Q{qIndex + 1} / {quizSession.questions.length} · {q.category}</span>
-                    <span className={quizSeconds <= 5 ? 'font-bold text-[#FF4545]' : 'text-[#FFB84D]'}>
-                      {quizSeconds === 0 ? 'Time up!' : `${quizSeconds}s`} · {quizTotalPts} pts
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      {/* Circular SVG Quiz Timer Ring */}
+                      <div className="relative flex h-9 w-9 items-center justify-center" aria-label={`${quizSeconds} seconds remaining`}>
+                        <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
+                          <circle cx="18" cy="18" r="15" stroke="#23334B" strokeWidth="3" fill="none" />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            stroke={quizSeconds <= 5 ? '#FF4545' : '#FFB84D'}
+                            strokeWidth="3"
+                            fill="none"
+                            strokeDasharray={94.2}
+                            strokeDashoffset={94.2 * (1 - Math.max(0, Math.min(1, quizSeconds / 20)))}
+                            strokeLinecap="round"
+                            className="transition-[stroke-dashoffset] duration-700 ease-linear"
+                          />
+                        </svg>
+                        <span className={`absolute text-[10px] font-extrabold ${quizSeconds <= 5 ? 'text-[#FF4545]' : 'text-[#F5F7FC]'}`}>
+                          {quizSeconds}
+                        </span>
+                      </div>
+                      <span className="font-bold text-[#F6C453]">{quizTotalPts} pts</span>
+                    </div>
                   </div>
                   {quizSeconds === 0 && !quizFeedback && (
                     <div role="status" className="rounded-lg border border-[#FFB84D]/40 bg-[#FFB84D]/10 px-3 py-2 text-xs text-[#FFB84D]">

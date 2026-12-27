@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Award, Bell, CheckCircle2, Compass, Database, KeyRound, Palette, Trophy, User } from 'lucide-react';
 import { authApi, aiApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
-import { usePreferencesStore } from '../store/preferencesStore';
+import { usePreferencesStore, EFFECTS_LEVELS } from '../store/preferencesStore';
+import { useUiStore } from '../store/uiStore';
 import PageHeader from '../components/ui/PageHeader';
 import StatisticsCard from '../components/ui/StatisticsCard';
 import ThemeSwitcher from '../components/ui/ThemeSwitcher';
@@ -13,13 +14,16 @@ export default function ProfilePage() {
   const { user, changePassword, loading: authLoading } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
-    celebrationsEnabled,
-    motionEnabled,
+    effectsLevel,
     soundEnabled,
+    hapticsEnabled,
     preferredTeam,
     preferredFormat,
+    setEffectsLevel,
     updatePreference,
   } = usePreferencesStore();
+  const setAudioUnlocked = useUiStore((s) => s.setAudioUnlocked);
+  const hapticsSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
   const [predictions, setPredictions] = useState([]);
   const [viewpoints, setViewpoints] = useState([]);
   const [achievements, setAchievements] = useState([]);
@@ -236,60 +240,94 @@ export default function ProfilePage() {
         </h2>
         <ThemeSwitcher />
 
-        <div className="grid gap-3 border-t border-[#1B2534] pt-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
-          <label className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-3">
-            <span className="font-medium text-[#F5F7FA]">Celebration Animations (4/6/W)</span>
-            <input
-              type="checkbox"
-              checked={celebrationsEnabled}
-              onChange={(e) => updatePreference('celebrationsEnabled', e.target.checked)}
-              className="accent-[#B6F23A]"
-            />
-          </label>
-          <label className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-3">
-            <span className="font-medium text-[#F5F7FA]">Cricket SVG Motion</span>
-            <input
-              type="checkbox"
-              checked={motionEnabled}
-              onChange={(e) => updatePreference('motionEnabled', e.target.checked)}
-              className="accent-[#B6F23A]"
-            />
-          </label>
-          <label className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-3">
-            <span className="font-medium text-[#F5F7FA]">Sound Chimes (Opt-in)</span>
-            <input
-              type="checkbox"
-              checked={soundEnabled}
-              onChange={(e) => updatePreference('soundEnabled', e.target.checked)}
-              className="accent-[#B6F23A]"
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 rounded-lg bg-[#101722] px-3.5 py-2.5">
-            <span className="font-medium text-[#98A3B3]">Preferred Team</span>
-            <select
-              value={preferredTeam}
-              onChange={(e) => updatePreference('preferredTeam', e.target.value)}
-              className="rounded border border-[#223044] bg-[#151E2B] px-2 py-1 text-xs text-[#F5F7FA]"
-            >
-              <option value="">None</option>
-              <option value="IND">India (IND)</option>
-              <option value="AUS">Australia (AUS)</option>
-              <option value="ENG">England (ENG)</option>
-              <option value="SA">South Africa (SA)</option>
-            </select>
-          </label>
-          <label className="flex items-center justify-between gap-2 rounded-lg bg-[#101722] px-3.5 py-2.5">
-            <span className="font-medium text-[#98A3B3]">Preferred Format</span>
-            <select
-              value={preferredFormat}
-              onChange={(e) => updatePreference('preferredFormat', e.target.value)}
-              className="rounded border border-[#223044] bg-[#151E2B] px-2 py-1 text-xs text-[#F5F7FA]"
-            >
-              <option value="T20">T20</option>
-              <option value="ODI">ODI</option>
-              <option value="TEST">TEST</option>
-            </select>
-          </label>
+        <div className="space-y-3 border-t border-[#1B2534] pt-4 text-xs">
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-semibold text-[#F5F7FA]">Match Effects Level</span>
+              <span className="text-[11px] text-[#687386]">Applies to all match moments</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Match effects level">
+              {EFFECTS_LEVELS.map((lvl) => {
+                const active = effectsLevel === lvl.id;
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setEffectsLevel(lvl.id)}
+                    className={`rounded-lg border px-3 py-2 text-left transition ${
+                      active
+                        ? 'border-[#B6F23A] bg-[#B6F23A]/12 text-[#F5F7FA]'
+                        : 'border-[#223044] bg-[#101722] text-[#98A3B3] hover:text-[#F5F7FA]'
+                    }`}
+                  >
+                    <div className="font-bold">{lvl.label}</div>
+                    <div className="mt-0.5 text-[10px] text-[#687386]">{lvl.description}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-3">
+              <span className="pr-2 font-medium text-[#F5F7FA]">
+                Sound Effects
+                <span className="block text-[10px] font-normal text-[#687386]">Off by default · user gesture only</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={soundEnabled}
+                onChange={(e) => {
+                  if (e.target.checked) setAudioUnlocked(true);
+                  updatePreference('soundEnabled', e.target.checked);
+                }}
+                className="accent-[#B6F23A]"
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-lg bg-[#101722] px-3.5 py-3">
+              <span className="pr-2 font-medium text-[#F5F7FA]">
+                Haptic Vibration
+                <span className="block text-[10px] font-normal text-[#687386]">
+                  {hapticsSupported ? 'Wicket & six pulses' : 'Not supported on this device'}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                disabled={!hapticsSupported}
+                checked={hapticsEnabled && hapticsSupported}
+                onChange={(e) => updatePreference('hapticsEnabled', e.target.checked)}
+                className="accent-[#B6F23A] disabled:opacity-40"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 rounded-lg bg-[#101722] px-3.5 py-2.5">
+              <span className="font-medium text-[#98A3B3]">Preferred Team</span>
+              <select
+                value={preferredTeam}
+                onChange={(e) => updatePreference('preferredTeam', e.target.value)}
+                className="rounded border border-[#223044] bg-[#151E2B] px-2 py-1 text-xs text-[#F5F7FA]"
+              >
+                <option value="">None</option>
+                <option value="IND">India (IND)</option>
+                <option value="AUS">Australia (AUS)</option>
+                <option value="ENG">England (ENG)</option>
+                <option value="SA">South Africa (SA)</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-2 rounded-lg bg-[#101722] px-3.5 py-2.5">
+              <span className="font-medium text-[#98A3B3]">Preferred Format</span>
+              <select
+                value={preferredFormat}
+                onChange={(e) => updatePreference('preferredFormat', e.target.value)}
+                className="rounded border border-[#223044] bg-[#151E2B] px-2 py-1 text-xs text-[#F5F7FA]"
+              >
+                <option value="T20">T20</option>
+                <option value="ODI">ODI</option>
+                <option value="TEST">TEST</option>
+              </select>
+            </label>
+          </div>
         </div>
       </section>
 

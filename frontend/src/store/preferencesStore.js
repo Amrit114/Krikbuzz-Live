@@ -31,6 +31,12 @@ export const THEMES = [
   },
 ];
 
+export const EFFECTS_LEVELS = [
+  { id: 'full', label: 'Full', description: 'All match animations & particles' },
+  { id: 'lite', label: 'Lite', description: 'Light transitions, no particles or parallax' },
+  { id: 'off', label: 'Off', description: 'Static badges only — calmest experience' },
+];
+
 function lazyPreloadThemeBg(themeId) {
   if (typeof document === 'undefined') return;
   const entry = THEMES.find((t) => t.id === themeId);
@@ -46,7 +52,7 @@ function lazyPreloadThemeBg(themeId) {
 
 function loadPrefs() {
   try {
-    const raw = localStorage.getItem('krikbuzz_preferences');
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('krikbuzz_preferences') : null;
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -66,36 +72,54 @@ function applyTheme(themeId) {
 }
 
 const saved = loadPrefs();
+const storedTheme = typeof localStorage !== 'undefined' ? localStorage.getItem('krikbuzz_theme') : null;
 const initialTheme =
-  localStorage.getItem('krikbuzz_theme') ||
+  storedTheme ||
   saved.theme ||
   (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches
     ? 'classic-light'
     : 'stadium-dark');
 
+// Migrate smoothly from legacy boolean flags if effectsLevel wasn't saved yet
+const initialEffectsLevel =
+  saved.effectsLevel === 'full' || saved.effectsLevel === 'lite' || saved.effectsLevel === 'off'
+    ? saved.effectsLevel
+    : saved.celebrationsEnabled === false || saved.motionEnabled === false
+    ? 'off'
+    : 'full';
+
 applyTheme(initialTheme);
 
 export const usePreferencesStore = create((set, get) => ({
   theme: initialTheme,
-  celebrationsEnabled: saved.celebrationsEnabled ?? true,
-  motionEnabled: saved.motionEnabled ?? true,
-  soundEnabled: saved.soundEnabled ?? false,
+  effectsLevel: initialEffectsLevel,
+  // Kept synchronized for legacy consumers until all components read effectsLevel
+  celebrationsEnabled: initialEffectsLevel !== 'off',
+  motionEnabled: initialEffectsLevel !== 'off',
+  soundEnabled: saved.soundEnabled === true, // strictly OFF by default
+  hapticsEnabled: saved.hapticsEnabled === true, // strictly OFF by default
   preferredTeam: saved.preferredTeam ?? '',
   preferredFormat: saved.preferredFormat ?? 'T20',
 
   persist: (next) => {
-    localStorage.setItem('krikbuzz_theme', next.theme);
-    localStorage.setItem(
-      'krikbuzz_preferences',
-      JSON.stringify({
-        theme: next.theme,
-        celebrationsEnabled: next.celebrationsEnabled,
-        motionEnabled: next.motionEnabled,
-        soundEnabled: next.soundEnabled,
-        preferredTeam: next.preferredTeam,
-        preferredFormat: next.preferredFormat,
-      })
-    );
+    try {
+      localStorage.setItem('krikbuzz_theme', next.theme);
+      localStorage.setItem(
+        'krikbuzz_preferences',
+        JSON.stringify({
+          theme: next.theme,
+          effectsLevel: next.effectsLevel,
+          celebrationsEnabled: next.celebrationsEnabled,
+          motionEnabled: next.motionEnabled,
+          soundEnabled: next.soundEnabled,
+          hapticsEnabled: next.hapticsEnabled,
+          preferredTeam: next.preferredTeam,
+          preferredFormat: next.preferredFormat,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
   },
 
   setTheme: (theme) => {
@@ -105,7 +129,27 @@ export const usePreferencesStore = create((set, get) => ({
     get().persist(next);
   },
 
+  setEffectsLevel: (level) => {
+    const valid = level === 'full' || level === 'lite' || level === 'off' ? level : 'full';
+    const next = {
+      ...get(),
+      effectsLevel: valid,
+      celebrationsEnabled: valid !== 'off',
+      motionEnabled: valid !== 'off',
+    };
+    set({
+      effectsLevel: valid,
+      celebrationsEnabled: valid !== 'off',
+      motionEnabled: valid !== 'off',
+    });
+    get().persist(next);
+  },
+
   updatePreference: (key, value) => {
+    if (key === 'effectsLevel') {
+      get().setEffectsLevel(value);
+      return;
+    }
     const next = { ...get(), [key]: value };
     set({ [key]: value });
     get().persist(next);

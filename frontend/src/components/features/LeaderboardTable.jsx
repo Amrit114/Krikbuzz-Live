@@ -1,7 +1,9 @@
 import React from 'react';
+import { motion } from 'motion/react';
+import { ArrowDown, ArrowUp, Trophy } from 'lucide-react';
 import EmptyState from '../ui/EmptyState';
-import { Trophy } from 'lucide-react';
 import { RollingNumber } from '../animations/CricketAnimations';
+import { SPRINGS } from '../../motion/tokens';
 
 function initials(name = 'F') {
   return name
@@ -11,7 +13,7 @@ function initials(name = 'F') {
     .join('');
 }
 
-export default function LeaderboardTable({ rows = [], currentUserId }) {
+export default function LeaderboardTable({ rows = [], currentUserId, prevRanks = {} }) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -41,19 +43,41 @@ export default function LeaderboardTable({ rows = [], currentUserId }) {
           <tbody className="divide-y divide-[#1B2534]">
             {rows.map((row) => {
               const isMe = currentUserId != null && Number(currentUserId) === Number(row.userId);
+              const prevRank = prevRanks[row.userId];
+              const delta = prevRank != null ? prevRank - row.rank : 0;
               return (
-                <tr
+                <motion.tr
+                  layout
+                  transition={SPRINGS.ui}
                   key={row.userId}
-                  className={isMe ? 'bg-[#B6F23A]/12 ring-1 ring-inset ring-[#B6F23A]/45' : 'hover:bg-[#1B2635]/60 transition'}
+                  className={
+                    isMe
+                      ? 'bg-[#B6F23A]/12 ring-1 ring-inset ring-[#B6F23A]/45'
+                      : 'hover:bg-[#1B2635]/60 transition'
+                  }
                 >
                   <td className="px-4 py-3 font-mono-num text-xs font-bold text-[#98A3B3]">
-                    {row.rank <= 3 ? (
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F5C451]/15 text-[#F5C451]">
-                        {row.rank}
-                      </span>
-                    ) : (
-                      `#${row.rank}`
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {row.rank <= 3 ? (
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F5C451]/15 text-[#F5C451]">
+                          {row.rank}
+                        </span>
+                      ) : (
+                        <span>#{row.rank}</span>
+                      )}
+                      {delta > 0 && (
+                        <span className="inline-flex items-center text-[10px] font-bold text-[#25C58B]" title={`Up ${delta}`}>
+                          <ArrowUp className="h-3 w-3" />
+                          {delta}
+                        </span>
+                      )}
+                      {delta < 0 && (
+                        <span className="inline-flex items-center text-[10px] font-bold text-[#FF4545]" title={`Down ${Math.abs(delta)}`}>
+                          <ArrowDown className="h-3 w-3" />
+                          {Math.abs(delta)}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
@@ -88,7 +112,7 @@ export default function LeaderboardTable({ rows = [], currentUserId }) {
                   <td className="px-4 py-3 text-right font-mono-num text-xs font-semibold text-[#F5F7FA]">
                     {row.accuracyPct}%
                   </td>
-                </tr>
+                </motion.tr>
               );
             })}
           </tbody>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BellOff, LogOut, Menu, Radio, User, WifiOff, X } from 'lucide-react';
+import { Bell, BellOff, LogOut, Menu, Radio, User, Volume2, VolumeX, WifiOff, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { usePreferencesStore } from '../../store/preferencesStore';
+import { useUiStore } from '../../store/uiStore';
 import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 const ROUTE_TITLES = {
@@ -21,6 +23,8 @@ const ROUTE_TITLES = {
 
 export default function TopHeader({ drawerOpen, onToggleDrawer }) {
   const { user, logout } = useAuthStore();
+  const { soundEnabled, updatePreference } = usePreferencesStore();
+  const setAudioUnlocked = useUiStore((s) => s.setAudioUnlocked);
   const navigate = useNavigate();
   const location = useLocation();
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -81,6 +85,24 @@ export default function TopHeader({ drawerOpen, onToggleDrawer }) {
       </div>
 
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            const next = !soundEnabled;
+            if (next) setAudioUnlocked(true);
+            updatePreference('soundEnabled', next);
+          }}
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? 'Mute match sounds' : 'Enable match sounds'}
+          title={soundEnabled ? 'Sound on (click to mute)' : 'Sound off (click to enable)'}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+            soundEnabled
+              ? 'border-[#35D0A0]/45 bg-[#35D0A0]/12 text-[#35D0A0]'
+              : 'border-[#223044] bg-[#151E2B] text-[#98A3B3] hover:text-[#F5F7FA]'
+          }`}
+        >
+          {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+        </button>
         <ThemeSwitcher compact />
         {offline && (
           <span className="inline-flex items-center gap-1 rounded-md border border-[#FFB84D]/40 bg-[#FFB84D]/10 px-2 py-1 text-[11px] font-semibold text-[#FFB84D]">
