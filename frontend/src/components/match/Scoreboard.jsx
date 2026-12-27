@@ -47,7 +47,7 @@ export default function Scoreboard({
   return (
     <section
       aria-label="Live broadcast scoreboard"
-      className={`relative rounded-xl border bg-[#151E2B] overflow-hidden transition-colors duration-300 ${
+      className={`kb-scoreboard-surface relative rounded-xl border overflow-hidden transition-colors duration-300 ${
         isWicket
           ? 'border-[#FF4545]/75'
           : isSix
@@ -57,6 +57,12 @@ export default function Scoreboard({
           : 'border-[#223044]'
       }`}
     >
+      {/* Polite screen-reader live region announcing every score change */}
+      {currentInn && (
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {`${currentInn.battingTeamName} ${currentInn.totalRuns} for ${currentInn.wickets} after ${currentInn.overs} overs. Run rate ${currentInn.runRate}.`}
+        </div>
+      )}
       {/* Event-driven overlay effects (never delay score updates) */}
       {isFour && (
         <div
@@ -66,21 +72,21 @@ export default function Scoreboard({
         />
       )}
       {isSix && (
-        <div key={`six-${scoreboardEvent.id}`} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-          <div className="animate-six-glow absolute inset-0 bg-gradient-to-tr from-[#F6C453]/18 via-transparent to-[#F6C453]/22" />
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 640 200" preserveAspectRatio="none">
-            <path d="M 40 160 Q 320 -25 600 115" stroke="#F6C453" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="6 6" fill="none" />
-          </svg>
-          <span
-            className="animate-six-ball-arc absolute left-0 top-0 h-3.5 w-3.5 rounded-full bg-[#F6C453] shadow-[0_0_12px_#F6C453]"
-          />
-        </div>
+        <div
+          key={`six-${scoreboardEvent.id}`}
+          aria-hidden="true"
+          className="kb-floodlight-flare pointer-events-none absolute inset-0 z-20"
+          style={{
+            background:
+              'radial-gradient(circle at 80% 10%, rgba(246,196,83,0.4), rgba(246,196,83,0) 60%)',
+          }}
+        />
       )}
       {isWicket && (
         <div
           key={`wflash-${scoreboardEvent.id}`}
           aria-hidden="true"
-          className="animate-wicket-flash pointer-events-none absolute inset-0 z-20 bg-[#FF4545]"
+          className="kb-wicket-dim pointer-events-none absolute inset-0 z-20 bg-[#FF4545]"
         />
       )}
 
@@ -101,7 +107,9 @@ export default function Scoreboard({
           {showEffects && (isFour || isSix || isWicket || isExtra) && (
             <span
               key={`pill-${scoreboardEvent.id}`}
-              className={`animate-delivery-enter rounded px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider ${
+              className={`rounded px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider ${
+                isExtra ? 'animate-extra-pulse ' : 'animate-delivery-enter '
+              }${
                 isWicket
                   ? 'bg-[#FF4545] text-white'
                   : isSix
@@ -271,14 +279,10 @@ export default function Scoreboard({
                 {scorecard.team2Short}
               </span>
             </div>
-            <div className="flex h-2 overflow-hidden rounded-full bg-[#1B2635]">
+            <div className="relative h-2 overflow-hidden rounded-full bg-[#35D0A0]">
               <div
-                className="bg-[#B6F23A] transition-[width] duration-700 ease-out"
-                style={{ width: `${scorecard.estimatedWinProbTeam1}%` }}
-              />
-              <div
-                className="bg-[#35D0A0] transition-[width] duration-700 ease-out"
-                style={{ width: `${scorecard.estimatedWinProbTeam2}%` }}
+                className="h-full w-full origin-left bg-[#B6F23A] transition-transform duration-700 ease-out"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, Number(scorecard.estimatedWinProbTeam1) / 100))})` }}
               />
             </div>
           </>

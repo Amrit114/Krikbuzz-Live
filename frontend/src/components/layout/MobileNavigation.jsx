@@ -14,7 +14,7 @@ export default function MobileNavigation() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#1B2534] bg-[#101722] lg:hidden"
+      className="kb-header-surface pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#1B2534] lg:hidden"
     >
       <div className="grid grid-cols-5">
         {MOBILE_TABS.map((tab) => (

@@ -58,7 +58,7 @@ export default function AppSidebar({ onNavigate }) {
   return (
     <aside
       aria-label="Primary navigation"
-      className="flex h-full w-60 flex-col border-r border-[#1B2534] bg-[#101722]"
+      className="kb-sidebar-surface flex h-full w-60 flex-col border-r border-[#1B2534]"
     >
       {/* Brand */}
       <div className="flex h-16 items-center gap-2.5 border-b border-[#1B2534] px-4">

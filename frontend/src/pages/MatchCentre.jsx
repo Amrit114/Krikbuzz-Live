@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   Bot,
@@ -27,6 +27,11 @@ import BallBadge from '../components/common/BallBadge';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 import { saveSnapshot, loadSnapshot } from '../utils/offlineCache';
 import { AiTypingIndicator, EventCelebrationOverlay, playSoftEventChime } from '../components/animations/CricketAnimations';
+import { useCricketEventAnimator } from '../hooks/useCricketEventAnimator';
+
+const DevAnimationPanel = import.meta.env.DEV
+  ? lazy(() => import('../components/animations/DevAnimationPanel'))
+  : null;
 import { usePreferencesStore } from '../store/preferencesStore';
 import { classifyBallEvent, sortBallsDesc } from '../utils/cricketFormat';
 
@@ -57,15 +62,26 @@ export default function MatchCentre() {
   const [askHistory, setAskHistory] = useState([]);
   const [askLoading, setAskLoading] = useState(false);
   const [predFeedback, setPredFeedback] = useState(null);
-  const [celebration, setCelebration] = useState(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
   const { soundEnabled } = usePreferencesStore();
   const soundEnabledRef = useRef(soundEnabled);
-  const lastCelebratedSeqRef = useRef(0);
-  const celebrationTimerRef = useRef(null);
+  const scoreboardSentinelRef = useRef(null);
+  const animator = useCricketEventAnimator();
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
+
+  useEffect(() => {
+    const el = scoreboardSentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setShowStickyBar(!entry.isIntersecting),
+      { rootMargin: '-56px 0px 0px 0px', threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading, scorecard?.id]);
 
   const socketRef = useRef(null);
   const voice = useSpeechInput((transcript) => {
@@ -125,14 +141,22 @@ export default function MatchCentre() {
       setLoading(false);
 
       const initialSeq = sc?.latestSequenceNo || (initialBalls.length ? Math.max(...initialBalls.map((b) => Number(b.seq ?? b.sequenceNo ?? 0))) : 0);
-      // Seed gate so reconnecting / replaying historical deliveries never re-fires celebrations
-      lastCelebratedSeqRef.current = initialSeq;
+      animator.resetForStream(initialSeq);
 
       socketRef.current?.disconnect();
       const client = new MatchSocketClient(matchKey, {
         initialSeq,
-        onStatus: setWsStatus,
+        onStatus: (status) => {
+          setWsStatus(status);
+          if (status === 'connecting' || status === 'reconnecting') {
+            animator.markSyncing();
+          }
+        },
         onEvent: (ev) => {
+          if (ev.type === 'sync_complete') {
+            animator.markSyncComplete(Number(ev.boundarySeq || 0));
+            return;
+          }
           if (ev.type === 'ball') {
             const evSeq = Number(ev.seq ?? ev.sequenceNo ?? 0);
             setBalls((prev) => {
@@ -142,34 +166,26 @@ export default function MatchCentre() {
             refreshScorecard();
             predictionApi.state(matchKey).then(setPredState).catch(() => {});
 
-            const isLiveFresh = !ev.replayed && evSeq > lastCelebratedSeqRef.current;
-            if (isLiveFresh) {
-              lastCelebratedSeqRef.current = evSeq;
-              const kind = classifyBallEvent(ev);
-              if (kind && kind !== 'DOT') {
-                const subtitle = ev.wicket
-                  ? `${ev.dismissedPlayerName || 'Batter'} dismissed`
-                  : `${ev.strikerName || 'Batter'} off ${ev.bowlerName || 'Bowler'}`;
-                setCelebration({ id: evSeq, kind, title: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`, subtitle });
-                if (soundEnabledRef.current && (kind === 'WICKET' || kind === 'SIX' || kind === 'FOUR')) {
-                  playSoftEventChime(kind);
-                }
-                clearTimeout(celebrationTimerRef.current);
-                celebrationTimerRef.current = setTimeout(() => {
-                  setCelebration((cur) => (cur?.id === evSeq ? null : cur));
-                }, 2500);
-              }
+            const fired = animator.triggerBall(ev, {
+              title: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`,
+              subtitle: ev.wicket
+                ? 'Wicket fallen'
+                : `${ev.strikerName || 'Batter'} off ${ev.bowlerName || 'Bowler'}`,
+            });
+            const kind = classifyBallEvent(ev);
+            if (fired && soundEnabledRef.current && (kind === 'WICKET' || kind === 'SIX' || kind === 'FOUR')) {
+              playSoftEventChime(kind);
             }
 
             if (
-              !ev.replayed &&
+              fired &&
               ev.wicket &&
               localStorage.getItem('krikbuzz_wicket_alerts') === 'true' &&
               'Notification' in window &&
               Notification.permission === 'granted'
             ) {
               new Notification('WICKET — Krikbuzz Live', {
-                body: `${ev.dismissedPlayerName || 'Batter'} dismissed · ${ev.totalRuns}/${ev.wickets} (${ev.overs})`,
+                body: `${ev.totalRuns}/${ev.wickets} (${ev.overs})`,
               });
             }
           } else if (ev.type === 'commentary') {
@@ -198,7 +214,7 @@ export default function MatchCentre() {
     bootstrap();
     return () => {
       active = false;
-      clearTimeout(celebrationTimerRef.current);
+      animator.cancelEffect();
       socketRef.current?.disconnect();
     };
   }, [matchKey]);
@@ -285,59 +301,91 @@ export default function MatchCentre() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      <EventCelebrationOverlay event={celebration} />
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+      <EventCelebrationOverlay event={animator.activeEffect} />
+      {DevAnimationPanel && (
+        <Suspense fallback={null}>
+          <DevAnimationPanel onTrigger={(kind, label) => animator.triggerManual(kind, label)} />
+        </Suspense>
+      )}
       {error && !scorecard && <ErrorState message={error} onRetry={refreshScorecard} />}
 
-      {loading && !scorecard ? (
-        <LoadingState rows={3} />
-      ) : (
-        <Scoreboard
-          scorecard={scorecard}
-          wsStatus={wsStatus}
-          offlineMode={offlineMode}
-          lastSyncedAt={lastSyncedAt}
-          scoreboardEvent={celebration}
-          actions={
-            <div className="flex items-center gap-2">
-              <Link
-                to={`/analytics?match=${matchKey}`}
-                className="rounded-md border border-[#223044] bg-[#151E2B] px-2.5 py-1 text-[11px] font-semibold text-[#98A3B3] hover:text-[#F5F7FA]"
-              >
-                Analytics
-              </Link>
-              <Link
-                to={`/ai-review?match=${matchKey}`}
-                className="rounded-md border border-[#35D0A0]/40 bg-[#35D0A0]/12 px-2.5 py-1 text-[11px] font-semibold text-[#35D0A0] hover:bg-[#35D0A0]/20"
-              >
-                AI Analyst
-              </Link>
-            </div>
-          }
-        />
+      {/* Compact Sticky Mobile Score Bar (appears only when main scoreboard scrolls out of view) */}
+      {showStickyBar && currentInn && (
+        <div className="kb-header-surface fixed inset-x-0 top-14 z-30 flex items-center justify-between border-b border-[#223044] px-4 py-2 lg:hidden animate-commentary-in">
+          <div className="flex items-center gap-2 min-w-0">
+            {scorecard.status === 'LIVE' && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4545] animate-live-dot" />
+            )}
+            <span className="truncate text-xs font-bold text-[#F5F7FA]">
+              {currentInn.battingTeamShort}
+            </span>
+            <span className="font-mono-num text-sm font-extrabold text-[#F5F7FA]">
+              {currentInn.totalRuns}/{currentInn.wickets}
+            </span>
+            <span className="font-mono-num text-[11px] text-[#98A3B3]">
+              ({currentInn.overs})
+            </span>
+          </div>
+          <span className="font-mono-num text-[11px] font-bold text-[#B6F23A]">
+            RR {currentInn.runRate}
+          </span>
+        </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Main Tabbed Column */}
-        <div className="min-w-0 space-y-4 lg:col-span-8">
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Match centre sections">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={activeTab === t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                  activeTab === t.id
-                    ? 'bg-[#B6F23A] text-[#080B12]'
-                    : 'border border-[#223044] bg-[#151E2B] text-[#98A3B3] hover:text-[#F5F7FA]'
-                }`}
-              >
-                <t.icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
-            ))}
-          </div>
+      {/* Top Scoreboard (score, wickets, overs, run rate, target, recent balls strip) */}
+      <div ref={scoreboardSentinelRef}>
+        {loading && !scorecard ? (
+          <LoadingState rows={3} />
+        ) : (
+          <Scoreboard
+            scorecard={scorecard}
+            wsStatus={wsStatus}
+            offlineMode={offlineMode}
+            lastSyncedAt={lastSyncedAt}
+            scoreboardEvent={animator.activeEffect}
+            actions={
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/analytics?match=${matchKey}`}
+                  className="rounded-md border border-[#223044] bg-[#151E2B] px-2.5 py-1 text-[11px] font-semibold text-[#98A3B3] hover:text-[#F5F7FA]"
+                >
+                  Analytics
+                </Link>
+                <Link
+                  to={`/ai-review?match=${matchKey}`}
+                  className="rounded-md border border-[#35D0A0]/40 bg-[#35D0A0]/12 px-2.5 py-1 text-[11px] font-semibold text-[#35D0A0] hover:bg-[#35D0A0]/20"
+                >
+                  AI Analyst
+                </Link>
+              </div>
+            }
+          />
+        )}
+      </div>
 
+      {/* Full-width Match Centre Tabs right below scoreboard & recent balls strip */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Match centre sections">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            onClick={() => setActiveTab(t.id)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+              activeTab === t.id
+                ? 'bg-[#B6F23A] text-[#080B12]'
+                : 'border border-[#223044] bg-[#151E2B] text-[#98A3B3] hover:text-[#F5F7FA]'
+            }`}
+          >
+            <t.icon className="h-3.5 w-3.5" /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Main Tab Content Column */}
+        <div className="min-w-0 space-y-4 lg:col-span-8">
           <div className="rounded-xl border border-[#223044] bg-[#151E2B] p-4 sm:p-5">
             {activeTab === 'commentary' && (
               <CommentaryFeed balls={balls} commentary={commentary} maxHeight="560px" />

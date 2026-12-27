@@ -35,6 +35,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [heroEvent, setHeroEvent] = useState(null);
   const lastHeroSeqRef = useRef(0);
+  const heroSyncCompleteRef = useRef(false);
   const heroTimerRef = useRef(null);
 
   const loadData = async () => {
@@ -80,10 +81,21 @@ export default function Home() {
     loadData().then((sc) => {
       if (!active || !sc) return;
       lastHeroSeqRef.current = sc.latestSequenceNo || 0;
+      heroSyncCompleteRef.current = false;
       socket = new MatchSocketClient('demo', {
         initialSeq: sc.latestSequenceNo || 0,
-        onStatus: setWsStatus,
+        onStatus: (status) => {
+          setWsStatus(status);
+          if (status === 'connecting' || status === 'reconnecting') {
+            heroSyncCompleteRef.current = false;
+          }
+        },
         onEvent: (ev) => {
+          if (ev.type === 'sync_complete') {
+            lastHeroSeqRef.current = Math.max(lastHeroSeqRef.current, Number(ev.boundarySeq || 0));
+            heroSyncCompleteRef.current = true;
+            return;
+          }
           if (ev.type === 'ball') {
             const evSeq = Number(ev.seq ?? ev.sequenceNo ?? 0);
             setHeroScorecard((prev) => {
@@ -114,7 +126,12 @@ export default function Home() {
               };
             });
 
-            if (!ev.replayed && evSeq > lastHeroSeqRef.current) {
+            if (
+              heroSyncCompleteRef.current &&
+              !ev.replayed &&
+              !document.hidden &&
+              evSeq > lastHeroSeqRef.current
+            ) {
               lastHeroSeqRef.current = evSeq;
               const kind = classifyBallEvent(ev);
               if (kind && kind !== 'DOT') {
@@ -122,7 +139,7 @@ export default function Home() {
                 clearTimeout(heroTimerRef.current);
                 heroTimerRef.current = setTimeout(() => {
                   setHeroEvent((cur) => (cur?.id === evSeq ? null : cur));
-                }, 2000);
+                }, 1800);
               }
             }
           }
@@ -171,24 +188,12 @@ export default function Home() {
         <p className="mt-1.5 max-w-xl text-xs text-[#98A3B3] leading-relaxed sm:text-sm">
           Real-time ball-by-ball streaming, over predictions, moderated fan rooms, Cricket Arena multiplayer, and verified AI analytics.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5">
           <Link
             to="/matches/demo"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B6F23A] px-4 py-2 text-xs font-bold text-[#080B12] hover:opacity-90 transition"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#B6F23A] px-5 py-2.5 text-sm font-bold text-[#080B12] hover:opacity-90 transition"
           >
-            <Radio className="h-3.5 w-3.5" /> Open Match Centre
-          </Link>
-          <Link
-            to="/arena"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#223044] bg-[#151E2B] px-4 py-2 text-xs font-semibold text-[#F5F7FA] hover:border-[#B6F23A]/50 transition"
-          >
-            <Trophy className="h-3.5 w-3.5 text-[#F5C451]" /> Cricket Arena
-          </Link>
-          <Link
-            to="/ai-review"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#223044] bg-[#151E2B] px-4 py-2 text-xs font-semibold text-[#F5F7FA] hover:border-[#35D0A0]/50 transition"
-          >
-            <Bot className="h-3.5 w-3.5 text-[#35D0A0]" /> AI Analyst
+            <Radio className="h-4 w-4" /> Watch Live Match Centre
           </Link>
         </div>
       </StadiumHeroBanner>

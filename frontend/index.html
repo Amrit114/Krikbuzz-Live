@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#080B12" />
+    <meta name="theme-color" content="#080D18" />
     <meta name="description" content="Krikbuzz Live — Real-time cricket broadcasting, ball-by-ball analytics, multiplayer Cricket Arena, over predictions, moderated community chat, and AI match intelligence." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,16 +11,32 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
     <title>Krikbuzz Live — Broadcast, Arena &amp; AI Analytics</title>
     <script>
-      // Prevent wrong-theme flash before React mounts
+      // Prevent wrong-theme flash and preload ONLY the active theme background
       (function () {
         try {
+          var bgMap = {
+            'stadium-dark': '/images/bg-stadium-dark.webp',
+            'classic-light': '/images/bg-classic-light.webp',
+            'midnight-neon': '/images/bg-midnight-neon.webp',
+            'royal-cricket': '/images/bg-royal-cricket.webp',
+          };
           var t = localStorage.getItem('krikbuzz_theme');
-          if (!t) {
+          if (!t || !bgMap[t]) {
             t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
               ? 'classic-light'
               : 'stadium-dark';
           }
           document.documentElement.setAttribute('data-theme', t);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', t === 'classic-light' ? '#F3F6FA' : '#080D18');
+          }
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = bgMap[t];
+          link.setAttribute('data-kb-bg-preload', t);
+          document.head.appendChild(link);
         } catch (e) {}
       })();
     </script>

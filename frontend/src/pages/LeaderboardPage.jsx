@@ -6,6 +6,7 @@ import PageHeader from '../components/ui/PageHeader';
 import LeaderboardTable from '../components/features/LeaderboardTable';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
+import { RollingNumber } from '../components/animations/CricketAnimations';
 
 function initials(name = 'F') {
   return name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
@@ -58,16 +59,27 @@ export default function LeaderboardPage() {
       {/* Top 3 Podium */}
       {top3.length > 0 && (
         <section className="grid gap-4 sm:grid-cols-3">
-          {top3.map((entry, idx) => (
+          {top3.map((entry, idx) => {
+            const isMe = user && Number(user.id) === Number(entry.userId);
+            return (
             <div
               key={entry.userId}
-              className={`rounded-xl border bg-[#151E2B] p-5 ${
-                idx === 0 ? 'border-[#F5C451]/60' : 'border-[#223044]'
+              className={`rounded-xl border bg-[#151E2B] p-5 transition ${
+                isMe
+                  ? 'border-[#B6F23A] ring-1 ring-inset ring-[#B6F23A]/45'
+                  : idx === 0
+                  ? 'border-[#F5C451]/60'
+                  : 'border-[#223044]'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F5C451]">
                   <Medal className="h-4 w-4" /> Rank #{entry.rank}
+                  {isMe && (
+                    <span className="ml-1 rounded bg-[#B6F23A]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#B6F23A]">
+                      YOU
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono-num text-xs font-semibold text-[#35D0A0]">
                   {entry.accuracyPct}% exact
@@ -86,7 +98,7 @@ export default function LeaderboardPage() {
               </div>
               <div className="mt-4 flex items-baseline justify-between border-t border-[#1B2534] pt-3">
                 <span className="font-mono-num text-3xl font-extrabold text-[#F5C451]">
-                  {entry.totalPoints}
+                  <RollingNumber value={entry.totalPoints} duration={500} />
                   <span className="ml-1 text-xs font-medium text-[#687386]">pts</span>
                 </span>
                 <div className="flex gap-2.5 font-mono-num text-[11px]">
@@ -96,7 +108,8 @@ export default function LeaderboardPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </section>
       )}
 

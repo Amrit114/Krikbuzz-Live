@@ -321,8 +321,22 @@ export default function ArenaPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-[#101722] px-4 py-3 text-xs font-medium text-[#F5F7FA]">
-                  {room.lastEventText}
+                <div
+                  key={`${room.innings1Runs}-${room.innings1Wickets}-${room.innings2Runs}-${room.innings2Wickets}-${room.lastEventText}`}
+                  className="animate-reveal-flip rounded-lg border border-[#23334B] bg-[#101722] px-4 py-3.5 text-center"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#45B8E8]">
+                    {room.status === 'COMPLETED'
+                      ? 'Final Result'
+                      : room.status === 'TOSS_CHOOSE'
+                      ? 'Toss Decision'
+                      : room.myPickLocked
+                      ? 'Pick Locked — Waiting for Opponent'
+                      : 'Latest Reveal / Turn Update'}
+                  </div>
+                  <div className="mt-1 text-sm font-bold text-[#F5F7FA]">
+                    {room.lastEventText}
+                  </div>
                 </div>
 
                 {room.status === 'TOSS_CHOOSE' && Number(room.hostUserId) === Number(user?.id) && (
@@ -344,12 +358,18 @@ export default function ArenaPage() {
 
                 {(room.status === 'INNINGS_1' || room.status === 'INNINGS_2') && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#F5F7FA]">
-                        Your role: <strong className="text-[#B6F23A]">{myRoleInRoom}</strong>
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold ${
+                        room.myPickLocked
+                          ? 'border-[#FFB84D]/45 bg-[#FFB84D]/10 text-[#FFB84D]'
+                          : 'border-[#B6F23A]/45 bg-[#B6F23A]/10 text-[#B6F23A]'
+                      }`}
+                    >
+                      <span>
+                        Your role: <strong>{myRoleInRoom}</strong>
                       </span>
-                      <span className="text-[#687386]">
-                        {room.myPickLocked ? 'Pick locked — waiting for opponent' : 'Pick a number (1–6)'}
+                      <span>
+                        {room.myPickLocked ? 'Locked — waiting for opponent' : 'Your turn — pick 1 to 6'}
                       </span>
                     </div>
                     <div className="grid grid-cols-6 gap-2">

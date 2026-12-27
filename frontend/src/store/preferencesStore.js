@@ -5,27 +5,44 @@ export const THEMES = [
     id: 'stadium-dark',
     name: 'Stadium Dark',
     description: 'Deep charcoal & cricket green broadcast',
-    swatches: ['#080B12', '#151E2B', '#B6F23A', '#35D0A0'],
+    swatches: ['#080D18', '#121D30', '#B6F23A', '#25C58B'],
+    bgImage: '/images/bg-stadium-dark.webp',
   },
   {
     id: 'classic-light',
     name: 'Classic Light',
     description: 'Clean white editorial scoreboard',
     swatches: ['#F3F6FA', '#FFFFFF', '#15803D', '#0D9488'],
+    bgImage: '/images/bg-classic-light.webp',
   },
   {
     id: 'midnight-neon',
     name: 'Midnight Neon',
     description: 'Dark tech with electric blue & mint',
     swatches: ['#050814', '#0E1529', '#38BDF8', '#22E58B'],
+    bgImage: '/images/bg-midnight-neon.webp',
   },
   {
     id: 'royal-cricket',
     name: 'Royal Cricket',
     description: 'Deep club navy with heritage gold',
     swatches: ['#090E1E', '#131C38', '#F5C451', '#35D0A0'],
+    bgImage: '/images/bg-royal-cricket.webp',
   },
 ];
+
+function lazyPreloadThemeBg(themeId) {
+  if (typeof document === 'undefined') return;
+  const entry = THEMES.find((t) => t.id === themeId);
+  if (!entry) return;
+  if (document.querySelector(`link[data-kb-bg-preload="${themeId}"]`)) return;
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'image';
+  link.href = entry.bgImage;
+  link.setAttribute('data-kb-bg-preload', themeId);
+  document.head.appendChild(link);
+}
 
 function loadPrefs() {
   try {
@@ -38,11 +55,13 @@ function loadPrefs() {
 
 function applyTheme(themeId) {
   if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', themeId);
+    const valid = THEMES.some((t) => t.id === themeId) ? themeId : 'stadium-dark';
+    document.documentElement.setAttribute('data-theme', valid);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', themeId === 'classic-light' ? '#F3F6FA' : '#080B12');
+      meta.setAttribute('content', valid === 'classic-light' ? '#F3F6FA' : '#080D18');
     }
+    lazyPreloadThemeBg(valid);
   }
 }
 

@@ -6,6 +6,7 @@ import { useAuthStore } from '../store/authStore';
 import PageHeader from '../components/ui/PageHeader';
 import PredictionCard from '../components/features/PredictionCard';
 import ErrorState from '../components/ui/ErrorState';
+import { RollingNumber } from '../components/animations/CricketAnimations';
 
 const BUCKETS = [
   { id: '0-5', label: '0–5 Runs', desc: 'Disciplined bowling or wicket expected' },
@@ -158,7 +159,7 @@ export default function PredictionsPage() {
               </button>
             ))}
             {pickedForTarget && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#35D0A0]/15 px-3 py-1.5 text-xs font-bold text-[#35D0A0]">
+              <span className="animate-lock-close inline-flex items-center gap-1 rounded-lg bg-[#35D0A0]/15 px-3 py-1.5 text-xs font-bold text-[#35D0A0]">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Locked: {pickedForTarget.bucket}
               </span>
             )}
@@ -247,7 +248,7 @@ export default function PredictionsPage() {
                             : 'text-[#687386]'
                         }
                       >
-                        Actual {p.actualRuns} → +{p.points} pts
+                        Actual {p.actualRuns} → +<RollingNumber value={p.points} duration={500} /> pts
                       </span>
                     ) : (
                       <span className="text-[#FFB84D]">{p.status}</span>

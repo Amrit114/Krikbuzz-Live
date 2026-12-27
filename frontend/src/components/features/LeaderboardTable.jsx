@@ -1,6 +1,7 @@
 import React from 'react';
 import EmptyState from '../ui/EmptyState';
 import { Trophy } from 'lucide-react';
+import { RollingNumber } from '../animations/CricketAnimations';
 
 function initials(name = 'F') {
   return name
@@ -43,7 +44,7 @@ export default function LeaderboardTable({ rows = [], currentUserId }) {
               return (
                 <tr
                   key={row.userId}
-                  className={isMe ? 'bg-[#B6F23A]/8' : 'hover:bg-[#1B2635]/60 transition'}
+                  className={isMe ? 'bg-[#B6F23A]/12 ring-1 ring-inset ring-[#B6F23A]/45' : 'hover:bg-[#1B2635]/60 transition'}
                 >
                   <td className="px-4 py-3 font-mono-num text-xs font-bold text-[#98A3B3]">
                     {row.rank <= 3 ? (
@@ -70,7 +71,7 @@ export default function LeaderboardTable({ rows = [], currentUserId }) {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right font-mono-num font-extrabold text-[#F5C451]">
-                    {row.totalPoints}
+                    <RollingNumber value={row.totalPoints} duration={500} />
                   </td>
                   <td className="px-4 py-3 text-right font-mono-num text-xs text-[#98A3B3]">
                     {row.predictionsCount}

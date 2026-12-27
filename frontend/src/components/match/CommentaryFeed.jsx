@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Radio } from 'lucide-react';
 import BallBadge from '../common/BallBadge';
 import EmptyState from '../ui/EmptyState';
@@ -6,6 +6,30 @@ import { formatBallSymbol } from '../../utils/cricketFormat';
 
 export default function CommentaryFeed({ balls = [], commentary = [], maxHeight = '520px' }) {
   const bySeq = new Map(commentary.map((c) => [c.sequenceNo, c.text]));
+  const listRef = useRef(null);
+  const prevScrollHeightRef = useRef(0);
+  const prevFirstSeqRef = useRef(null);
+
+  const firstSeq = balls[0] ? (balls[0].seq ?? balls[0].sequenceNo) : null;
+
+  // Preserve reading position when new commentary prepends while scrolled down
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const prepended =
+      prevFirstSeqRef.current != null &&
+      firstSeq != null &&
+      firstSeq !== prevFirstSeqRef.current;
+
+    if (prepended && el.scrollTop > 40) {
+      const delta = el.scrollHeight - prevScrollHeightRef.current;
+      if (delta > 0) {
+        el.scrollTop += delta;
+      }
+    }
+    prevScrollHeightRef.current = el.scrollHeight;
+    prevFirstSeqRef.current = firstSeq;
+  }, [balls.length, firstSeq]);
 
   if (balls.length === 0) {
     return (
@@ -18,7 +42,7 @@ export default function CommentaryFeed({ balls = [], commentary = [], maxHeight 
   }
 
   return (
-    <div className="space-y-2.5 overflow-y-auto pr-1" style={{ maxHeight }}>
+    <div ref={listRef} className="space-y-2.5 overflow-y-auto pr-1" style={{ maxHeight }}>
       {balls.map((b, idx) => {
         const seq = b.seq ?? b.sequenceNo;
         const sym = formatBallSymbol(b);
@@ -32,7 +56,7 @@ export default function CommentaryFeed({ balls = [], commentary = [], maxHeight 
         return (
           <article
             key={seq}
-            className={`${idx === 0 ? 'animate-ball-pop ' : ''}flex items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors ${
+            className={`${idx === 0 ? 'animate-commentary-in ' : ''}flex items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors ${
               isWicket
                 ? 'border-[#FF4545]/50 bg-[#FF4545]/10'
                 : isSix

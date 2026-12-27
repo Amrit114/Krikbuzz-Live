@@ -23,7 +23,11 @@ export default function AppShell({ children }) {
   }, [drawerOpen]);
 
   return (
-    <div className="flex min-h-screen bg-[#080B12] text-[#F5F7FA]">
+    <div className="relative flex min-h-screen text-[#F5F7FA]">
+      {/* Fixed full-screen floodlit stadium backdrop + WCAG contrast overlay */}
+      <div className="kb-stadium-backdrop" aria-hidden="true" />
+      <div className="kb-stadium-overlay" aria-hidden="true" />
+
       {/* Desktop Persistent Sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-60">
         <AppSidebar />
@@ -44,7 +48,7 @@ export default function AppShell({ children }) {
       )}
 
       {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col lg:pl-60">
         <TopHeader
           drawerOpen={drawerOpen}
           onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
@@ -54,7 +58,7 @@ export default function AppShell({ children }) {
             {children}
           </div>
         </main>
-        <footer className="hidden border-t border-[#1B2534] bg-[#080B12] px-6 py-4 text-center text-[11px] text-[#687386] lg:block">
+        <footer className="hidden border-t border-[#1B2534] bg-[var(--kb-header-bg)] px-6 py-4 text-center text-[11px] text-[#687386] lg:block">
           Krikbuzz Live · Authoritative PostgreSQL Scoring · Synchronized WebSocket Replay · Grounded AI Match Intelligence
         </footer>
       </div>
